@@ -288,10 +288,19 @@
   const sparkGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
   const bulletCapsuleGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.55, 8);
   bulletCapsuleGeo.rotateX(Math.PI / 2);
-  const sawGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.12, 10);
-  const enemyBulletGeo = new THREE.SphereGeometry(0.24, 8, 8);
-  const xpGeo = new THREE.OctahedronGeometry(0.2, 0);
-  const goldGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.08, 10);
+  const orbBulletGeo = new THREE.SphereGeometry(0.22, 12, 10);
+  const orbRingGeo = new THREE.TorusGeometry(0.30, 0.045, 6, 16);
+  const pelletGeo = new THREE.ConeGeometry(0.11, 0.50, 6);
+  pelletGeo.rotateX(Math.PI / 2);
+  const frostShardGeo = new THREE.OctahedronGeometry(0.20, 0);
+  frostShardGeo.scale(0.8, 0.72, 2.35);
+  const sawGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.10, 12);
+  const sawToothGeo = new THREE.BoxGeometry(1.06, 0.08, 0.18);
+  const enemyBulletGeo = new THREE.SphereGeometry(0.24, 10, 10);
+  const xpGeo = new THREE.OctahedronGeometry(0.23, 0);
+  xpGeo.scale(0.82, 1.48, 0.82);
+  const xpAuraGeo = new THREE.RingGeometry(0.18, 0.30, 12);
+  const goldGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12);
   const healGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
 
   // Preload 2.5D Cardboard Cutout Sprite Textures
@@ -706,12 +715,18 @@
     bullets.forEach((b) => removeMesh(b.mesh));
     enemyBullets.forEach((eb) => removeMesh(eb.mesh));
     barrels.forEach((b) => removeMesh(b.mesh));
+    upgradeGates.forEach((g) => {
+      if (g.left && g.left.mat && g.left.mat.map) g.left.mat.map.dispose();
+      if (g.right && g.right.mat && g.right.mat.map) g.right.mat.map.dispose();
+      removeMesh(g.group);
+    });
     enemies = [];
     bullets = [];
     enemyBullets = [];
     barrels = [];
     bolts = [];
     shockwaves = [];
+    upgradeGates = [];
 
     if (isBoss) {
       hudRoom.textContent = 'БОСС';
@@ -725,7 +740,7 @@
       bossBarWrap.classList.add('hidden');
       showBanner(`КОМНАТА ${index}/3 — ${room.mod.label.toUpperCase()}`, 2.0);
       spawnBarrel(LANES[randInt(1, 3)], -9.5);
-      gateSpawnTimer = 3.2;
+      gateSpawnTimer = 2.0;
     }
     updateHUD();
   }
@@ -898,9 +913,10 @@
       const mat = new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
         side: THREE.DoubleSide,
         depthWrite: false,
+        fog: false,
       });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(panelW, panelH), mat);
       mesh.position.set(cx, panelH * 0.5 + 0.08, 0);
@@ -908,8 +924,8 @@
 
       // Glowing floor strip under the gate so player clearly sees lane boundary
       const floorStrip = new THREE.Mesh(
-        new THREE.PlaneGeometry(panelW, 0.35),
-        new THREE.MeshBasicMaterial({ color: opt.hex, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+        new THREE.PlaneGeometry(panelW, 0.42),
+        new THREE.MeshBasicMaterial({ color: opt.hex, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, fog: false })
       );
       floorStrip.rotation.x = -Math.PI / 2;
       floorStrip.position.set(cx, 0.05, 0);
@@ -1313,21 +1329,63 @@
   }
 
   function spawnPickup(type, x, z, value) {
-    const color = type === 'xp' ? 0x38bdf8 : type === 'gold' ? 0xfacc15 : 0x4ade80;
-    const geo = type === 'xp' ? xpGeo : type === 'gold' ? goldGeo : healGeo;
-    const mat = new THREE.MeshBasicMaterial({ color });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(x, 0.35, z);
-    dynamicGroup.add(mesh);
+    const group = new THREE.Group();
+
+    if (type === 'xp') {
+      // Faceted glowing crystal diamond with bright inner core + floor halo
+      const outerMat = new THREE.MeshStandardMaterial({
+        color: 0x00f0ff,
+        emissive: 0x00d8ff,
+        emissiveIntensity: 0.78,
+        roughness: 0.14,
+        metalness: 0.35,
+        transparent: true,
+        opacity: 0.92,
+        fog: false,
+      });
+      const crystal = new THREE.Mesh(xpGeo, outerMat);
+      group.add(crystal);
+
+      const core = new THREE.Mesh(
+        xpGeo,
+        new THREE.MeshBasicMaterial({ color: 0xe0ffff, fog: false })
+      );
+      core.scale.set(0.52, 0.52, 0.52);
+      group.add(core);
+
+      const aura = new THREE.Mesh(
+        xpAuraGeo,
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, fog: false })
+      );
+      aura.rotation.x = -Math.PI / 2;
+      aura.position.y = -0.26;
+      group.add(aura);
+    } else if (type === 'gold') {
+      const coin = new THREE.Mesh(
+        goldGeo,
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.7, fog: false })
+      );
+      coin.rotation.x = Math.PI * 0.35;
+      group.add(coin);
+    } else {
+      // Glowing emerald cross medkit
+      const healMat = new THREE.MeshBasicMaterial({ color: 0x4ade80, fog: false });
+      const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.14), healMat);
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.14), healMat);
+      group.add(bar1, bar2);
+    }
+
+    group.position.set(x, 0.42, z);
+    dynamicGroup.add(group);
     pickups.push({
       type,
-      mesh,
+      mesh: group,
       x,
       z,
       vx: rand(-2.2, 2.2),
       vz: rand(-2.2, 1.5),
       value,
-      radius: 0.32,
+      radius: 0.34,
     });
   }
 
@@ -1367,23 +1425,137 @@
 
   function spawnBulletMesh(b) {
     const col = new THREE.Color(b.color);
-    const mat = new THREE.MeshBasicMaterial({ color: b.isSaw ? col : 0xfff8e7 });
-    const mesh = new THREE.Mesh(b.isSaw ? sawGeo : bulletCapsuleGeo, mat);
+    const group = new THREE.Group();
+    const wid = b.weaponId || '';
 
-    if (!b.isSaw) {
-      // Colored outer aura around bright white core (matches glowing white-hot bolts in screenshot!)
+    if (b.isSaw || wid === 'saw' || wid === 'volt_saw') {
+      // Notched spinning metallic buzzsaw blade (with violet shock ring for Volt Saw)
+      const isVolt = wid === 'volt_saw' || !!b.shockAuraRadius;
+      const disk = new THREE.Mesh(
+        sawGeo,
+        new THREE.MeshBasicMaterial({ color: isVolt ? 0xd8b4fe : 0xe2e8f0, fog: false })
+      );
+      if (isVolt) disk.scale.set(1.25, 1, 1.25);
+      group.add(disk);
+
+      const toothMat = new THREE.MeshBasicMaterial({ color: isVolt ? 0xa855f7 : 0x94a3b8, fog: false });
+      for (let t = 0; t < 3; t++) {
+        const tooth = new THREE.Mesh(sawToothGeo, toothMat);
+        tooth.rotation.y = (Math.PI / 3) * t;
+        if (isVolt) tooth.scale.set(1.25, 1, 1.25);
+        group.add(tooth);
+      }
+
+      const hub = new THREE.Mesh(
+        orbBulletGeo,
+        new THREE.MeshBasicMaterial({ color: isVolt ? 0x00f5d4 : 0xff4d4d, fog: false })
+      );
+      hub.scale.set(0.65, 0.4, 0.65);
+      group.add(hub);
+
+      if (isVolt) {
+        const shockRing = new THREE.Mesh(
+          orbRingGeo,
+          new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.7, fog: false })
+        );
+        shockRing.rotation.x = Math.PI / 2;
+        shockRing.scale.setScalar(2.3);
+        group.add(shockRing);
+      }
+    } else if (wid === 'shotgun') {
+      // Fiery orange-gold sharp buckshot dart
+      const dart = new THREE.Mesh(
+        pelletGeo,
+        new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false })
+      );
+      group.add(dart);
+      const glow = new THREE.Mesh(
+        pelletGeo,
+        new THREE.MeshBasicMaterial({ color: 0xff6b1a, transparent: true, opacity: 0.65, fog: false })
+      );
+      glow.scale.set(1.5, 1.5, 1.25);
+      group.add(glow);
+    } else if (wid === 'frost' || wid === 'shatter_blast' || b.slow) {
+      // Jagged icy crystal spear
+      const isFusion = wid === 'shatter_blast';
+      const shard = new THREE.Mesh(
+        frostShardGeo,
+        new THREE.MeshBasicMaterial({ color: 0xe0f7ff, fog: false })
+      );
+      if (isFusion) shard.scale.set(1.2, 1.2, 1.2);
+      group.add(shard);
+      const sheath = new THREE.Mesh(
+        frostShardGeo,
+        new THREE.MeshBasicMaterial({ color: isFusion ? 0x00e5ff : 0x38bdf8, transparent: true, opacity: 0.55, fog: false })
+      );
+      sheath.scale.set(1.45, 1.45, 1.15);
+      group.add(sheath);
+    } else if (wid === 'plasma_ricochet' || b.explodeOnEnd) {
+      // Blazing magma-red explosive pinball sphere
+      const core = new THREE.Mesh(
+        orbBulletGeo,
+        new THREE.MeshBasicMaterial({ color: 0xfff0b3, fog: false })
+      );
+      core.scale.setScalar(1.15);
+      group.add(core);
+      const shell = new THREE.Mesh(
+        orbBulletGeo,
+        new THREE.MeshBasicMaterial({ color: 0xff3b1f, transparent: true, opacity: 0.62, fog: false })
+      );
+      shell.scale.setScalar(1.65);
+      group.add(shell);
+    } else if (wid === 'storm_pinball' || b.isStormPinball) {
+      // Crackling electric-violet plasma sphere with twin rings
+      const core = new THREE.Mesh(
+        orbBulletGeo,
+        new THREE.MeshBasicMaterial({ color: 0xf5d0fe, fog: false })
+      );
+      core.scale.setScalar(1.1);
+      group.add(core);
+      const ring1 = new THREE.Mesh(
+        orbRingGeo,
+        new THREE.MeshBasicMaterial({ color: 0xc084fc, fog: false })
+      );
+      ring1.rotation.x = Math.PI / 2;
+      group.add(ring1);
+      const ring2 = new THREE.Mesh(
+        orbRingGeo,
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+      );
+      ring2.rotation.y = Math.PI / 2;
+      group.add(ring2);
+    } else if (wid === 'ricochet') {
+      // Crisp electric-cyan ricochet pinball orb + glowing ring
+      const core = new THREE.Mesh(
+        orbBulletGeo,
+        new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })
+      );
+      group.add(core);
+      const ring = new THREE.Mesh(
+        orbRingGeo,
+        new THREE.MeshBasicMaterial({ color: 0x00f5d4, fog: false })
+      );
+      ring.rotation.x = Math.PI / 2;
+      group.add(ring);
+    } else {
+      // Fallback glowing bolt
+      const bolt = new THREE.Mesh(
+        bulletCapsuleGeo,
+        new THREE.MeshBasicMaterial({ color: 0xfff8e7, fog: false })
+      );
+      group.add(bolt);
       const glow = new THREE.Mesh(
         bulletCapsuleGeo,
-        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45 })
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, fog: false })
       );
-      glow.scale.set(1.55, 1.55, 1.18);
-      mesh.add(glow);
+      glow.scale.set(1.5, 1.5, 1.2);
+      group.add(glow);
     }
 
-    mesh.position.set(b.x, 0.72, b.z);
-    mesh.rotation.y = Math.atan2(b.vx, b.vz);
-    dynamicGroup.add(mesh);
-    b.mesh = mesh;
+    group.position.set(b.x, 0.78, b.z);
+    group.rotation.y = Math.atan2(b.vx, b.vz);
+    dynamicGroup.add(group);
+    b.mesh = group;
     bullets.push(b);
   }
 
@@ -1846,11 +2018,19 @@
   // BOSS AI & ROOM SPAWNER
   // =========================================================================
   function spawnEnemyBullet(x, z, vx, vz, damage, colorHex, bounces = 0) {
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-    const mesh = new THREE.Mesh(enemyBulletGeo, mat);
-    mesh.position.set(x, 0.8, z);
-    dynamicGroup.add(mesh);
-    enemyBullets.push({ mesh, x, z, vx, vz, radius: 0.25, damage, bounces, life: 4.5 });
+    const group = new THREE.Group();
+    const core = new THREE.Mesh(enemyBulletGeo, new THREE.MeshBasicMaterial({ color: colorHex, fog: false }));
+    group.add(core);
+    const dangerRing = new THREE.Mesh(
+      orbRingGeo,
+      new THREE.MeshBasicMaterial({ color: 0xff1e7a, fog: false })
+    );
+    dangerRing.rotation.x = Math.PI / 2;
+    dangerRing.scale.setScalar(1.05);
+    group.add(dangerRing);
+    group.position.set(x, 0.82, z);
+    dynamicGroup.add(group);
+    enemyBullets.push({ mesh: group, x, z, vx, vz, radius: 0.25, damage, bounces, life: 4.5 });
   }
 
   function updateBoss(e, dt) {
@@ -2429,11 +2609,11 @@
     }
 
     // Spawn & Update Scrolling Dual Upgrade Gates
-    if (!room.isBoss && room.wavesSpawned < room.totalWaves) {
+    if (!room.isBoss && !room.clearing && room.elapsed < room.duration - 2) {
       gateSpawnTimer -= dt;
       if (gateSpawnTimer <= 0 && upgradeGates.length === 0) {
         spawnUpgradeGatePair();
-        gateSpawnTimer = 11.5;
+        gateSpawnTimer = 10.5;
       }
     }
 
@@ -2498,13 +2678,14 @@
       const d = dist2D(p.x, p.z, player.x, player.z);
       if (d < player.pickupRadius) {
         const ang = Math.atan2(player.z - p.z, player.x - p.x);
-        const pull = 12 + (player.pickupRadius - d) * 3;
+        // +20% faster crystal/pickup pull toward player
+        const pull = (12 + (player.pickupRadius - d) * 3) * 1.2;
         p.x += Math.cos(ang) * pull * dt;
         p.z += Math.sin(ang) * pull * dt;
       }
 
-      p.mesh.position.set(p.x, 0.35 + Math.sin(stats.timePlayed * 6 + i) * 0.08, p.z);
-      p.mesh.rotation.y += dt * 3.5;
+      p.mesh.position.set(p.x, 0.42 + Math.sin(stats.timePlayed * 6 + i) * 0.1, p.z);
+      p.mesh.rotation.y += dt * 4.2;
 
       if (d < player.radius + p.radius + 0.25) {
         AudioFX.pickup(p.type);
