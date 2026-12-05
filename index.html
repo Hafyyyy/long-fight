@@ -10,6 +10,7 @@
   <div id="app">
     <div id="game-shell">
       <canvas id="game-canvas"></canvas>
+      <canvas id="fx-canvas"></canvas>
 
       <!-- Top HUD -->
       <div id="hud-top" class="hud hidden">
@@ -72,10 +73,10 @@
       <!-- Start Screen -->
       <div id="screen-start" class="overlay">
         <div class="card start-card">
-          <div class="badge">PROTOTYPE v0.1</div>
+          <div class="badge">FUNGAL ART TEST v0.3</div>
           <h1>CORRIDOR<br /><span>PIT</span></h1>
           <p class="subtitle">
-            Коридорный автошутер с рикошетами, слияниями оружия и развилками комнат.
+            Грибная шахта в стиле «картонного 2.5D»: чистильщик агентства, рикошеты и слияния оружия.
           </p>
           <div class="controls-hint">
             <div>📱 <b>Телефон / Мышь:</b> тяни пальцем или мышкой</div>
@@ -133,6 +134,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/data.js"></script>
   <script src="js/game.js"></script>
