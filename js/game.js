@@ -89,70 +89,70 @@
   // =========================================================================
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  // NoToneMapping keeps stylized 2D hand-drawn colors rich & saturated (ACESFilmic bleaches bright sprites to white!)
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  // Colored Shroom & Gloom Biomes (1: Cobalt-Cyan, 2: Acid-Lime & Terracotta, 3: Violet-Ochre, 4: Crimson-Magenta Boss)
+  // Shroom & Gloom Biomes (1: Acid-Moss & Terracotta [Ref 2], 2: Violet & Ochre [Ref 1], 3: Deep Indigo & Cyan [Ref 3], 4: Crimson Boss)
   const BIOMES = {
     1: {
-      bg: 0x071230,
-      fog: 0x0b1c48,
-      fogDensity: 0.032,
-      floorTint: 0x2c68b8,
-      wallTint: 0x2b4fa6,
-      propTint: 0x45c4ff,
-      hemiSky: 0x6ef7ff,
-      hemiGround: 0x16245e,
-      hemiInt: 0.82,
-      playerLight: 0x52fff0,
-      torchColors: [0x00f5ff, 0x38bdf8, 0x22d3ee, 0x818cf8],
-      mobGlow: 0x7bffd0,
+      bg: 0x240b08,
+      fog: 0x33100b,
+      fogDensity: 0.030,
+      floorTint: 0x5c8a36,
+      wallTint: 0x994a2b,
+      propTint: 0x76a844,
+      hemiSky: 0xffe8b0,
+      hemiGround: 0x2b120e,
+      hemiInt: 0.62,
+      playerLight: 0xffd27a,
+      torchColors: [0xa6ff4d, 0xff7b36, 0x8cff52, 0xff5e2b],
+      mobGlow: 0x9eff52,
     },
     2: {
-      bg: 0x260c0a,
-      fog: 0x3d140e,
-      fogDensity: 0.032,
-      floorTint: 0x74ad4a,
-      wallTint: 0xb05838,
-      propTint: 0x94d958,
-      hemiSky: 0xd8ff78,
-      hemiGround: 0x3d1812,
-      hemiInt: 0.85,
-      playerLight: 0xc8ff64,
-      torchColors: [0x9eff47, 0xff7838, 0x7bff52, 0xff5a2a],
-      mobGlow: 0xa6ff66,
+      bg: 0x160c24,
+      fog: 0x221238,
+      fogDensity: 0.030,
+      floorTint: 0x85644d,
+      wallTint: 0x62487a,
+      propTint: 0x8d6aa8,
+      hemiSky: 0xffd98a,
+      hemiGround: 0x221236,
+      hemiInt: 0.60,
+      playerLight: 0xffd25a,
+      torchColors: [0xffc83d, 0xb878f5, 0xffa83d, 0x9a52e8],
+      mobGlow: 0xffdb5c,
     },
     3: {
-      bg: 0x180e28,
-      fog: 0x261540,
+      bg: 0x080f2b,
+      fog: 0x0d1842,
       fogDensity: 0.032,
-      floorTint: 0x99765c,
-      wallTint: 0x74588c,
-      propTint: 0xa882c4,
-      hemiSky: 0xffe094,
-      hemiGround: 0x2a1842,
-      hemiInt: 0.82,
-      playerLight: 0xffdf66,
-      torchColors: [0xffd042, 0xc084fc, 0xffb347, 0xa855f7],
-      mobGlow: 0xffe066,
+      floorTint: 0x234c96,
+      wallTint: 0x213b82,
+      propTint: 0x2a82c9,
+      hemiSky: 0x6ee7ff,
+      hemiGround: 0x101a4a,
+      hemiInt: 0.58,
+      playerLight: 0x45f2e6,
+      torchColors: [0x00e5ff, 0x3b82f6, 0x22d3ee, 0x6366f1],
+      mobGlow: 0x52ffdb,
     },
     4: {
-      bg: 0x20071a,
-      fog: 0x330b29,
+      bg: 0x1e0618,
+      fog: 0x2e0924,
       fogDensity: 0.030,
-      floorTint: 0x8e3872,
-      wallTint: 0xa82e62,
-      propTint: 0xf082ff,
-      hemiSky: 0xffb0ec,
-      hemiGround: 0x2e0b22,
-      hemiInt: 0.84,
-      playerLight: 0xff80d5,
-      torchColors: [0xff4d94, 0xd946ef, 0xff7733, 0xf472b6],
-      mobGlow: 0xff94d6,
+      floorTint: 0x7a2e60,
+      wallTint: 0x942454,
+      propTint: 0xd152b8,
+      hemiSky: 0xffa8e2,
+      hemiGround: 0x29081e,
+      hemiInt: 0.60,
+      playerLight: 0xff70c8,
+      torchColors: [0xff3d88, 0xd946ef, 0xff6b2b, 0xf472b6],
+      mobGlow: 0xff70c8,
     },
   };
 
@@ -167,11 +167,11 @@
   camera.position.set(0, BASE_CAM_Y, BASE_CAM_Z);
   camera.lookAt(0, 0, LOOK_Z);
 
-  // Lighting: rich colored Shroom & Gloom illumination (never muddy grey!)
+  // Balanced lighting so black marker lines stay PURE BLACK and sprite colors stay RICH (never bleached white!)
   const hemiLight = new THREE.HemisphereLight(BIOMES[1].hemiSky, BIOMES[1].hemiGround, BIOMES[1].hemiInt);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xfff5e4, 0.65);
+  const dirLight = new THREE.DirectionalLight(0xfff2dc, 0.42);
   dirLight.position.set(3.5, 16, 9);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.width = 1024;
@@ -185,8 +185,8 @@
   dirLight.shadow.bias = -0.0008;
   scene.add(dirLight);
 
-  // Hero's glowing lantern light
-  const playerLight = new THREE.PointLight(BIOMES[1].playerLight, 2.8, 16, 1.5);
+  // Hero's warm lantern light
+  const playerLight = new THREE.PointLight(BIOMES[1].playerLight, 1.35, 14, 1.6);
   playerLight.position.set(0, 2.8, 6.4);
   scene.add(playerLight);
 
@@ -194,7 +194,7 @@
   const torchLights = [];
   for (let i = 0; i < 4; i++) {
     const col = BIOMES[1].torchColors[i % 4];
-    const tl = new THREE.PointLight(col, 3.2, 14, 1.6);
+    const tl = new THREE.PointLight(col, 1.45, 12, 1.7);
     tl.position.set(i % 2 === 0 ? -3.6 : 3.6, 3.1, -16 + i * 8);
     scene.add(tl);
     torchLights.push(tl);
@@ -442,11 +442,11 @@
       map: tex,
       alphaTest: 0.42,
       side: THREE.DoubleSide,
-      roughness: 0.85,
-      metalness: 0.02,
+      roughness: 0.92,
+      metalness: 0.0,
       emissiveMap: tex,
       emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.42,
+      emissiveIntensity: 0.14,
     });
 
     const card = new THREE.Mesh(planeGeo, mat);
@@ -551,7 +551,7 @@
       mat.emissiveIntensity = 0.82;
     } else {
       mat.emissive.setHex(0xffffff);
-      mat.emissiveIntensity = 0.42;
+      mat.emissiveIntensity = 0.14;
     }
   }
 
@@ -1784,11 +1784,13 @@
     });
   }
 
-  function triggerChainLightning(startX, startZ, firstTarget, dmg, maxChains, chainRange, color = '#facc15') {
+  function triggerChainLightning(startX, startZ, firstTarget, dmg, maxChains, chainRange, color = '#facc15', opts = {}) {
     const hitSet = new Set();
     let cx = startX;
     let cz = startZ;
     let target = firstTarget;
+    let lastTarget = null;
+    let extraSingleHits = opts.repeatSingle || 0;
 
     for (let step = 0; step < maxChains; step++) {
       if (!target) {
@@ -1804,17 +1806,43 @@
         }
         target = best;
       }
+
+      // Lightning Rod (lvl 3+): if no other enemy is in range, re-strike the same target!
+      let isRepeatStrike = false;
+      if (!target && lastTarget && lastTarget.hp > 0 && extraSingleHits > 0) {
+        target = lastTarget;
+        extraSingleHits--;
+        isRepeatStrike = true;
+      }
+
       if (!target || target.hp <= 0) break;
       hitSet.add(target);
+      lastTarget = target;
 
-      bolts.push({ x1: cx, z1: cz, x2: target.x, z2: target.z, color, life: 0.17, maxLife: 0.17 });
-      const isCrit = Math.random() < player.critChance;
-      const finalDmg = dmg * (isCrit ? player.critMult : 1);
-      damageEnemy(target, finalDmg, isCrit, 0, -1.8, color);
+      if (isRepeatStrike) {
+        // Dramatic overhead arc back onto the same target
+        bolts.push({ x1: target.x + rand(-0.6, 0.6), z1: target.z - 2.2, x2: target.x, z2: target.z, color, life: 0.18, maxLife: 0.18 });
+      } else {
+        bolts.push({ x1: cx, z1: cz, x2: target.x, z2: target.z, color, life: 0.17, maxLife: 0.17 });
+      }
+
+      const critBonus = target.brittleTimer > 0 ? 0.25 : 0;
+      const isCrit = Math.random() < Math.min(0.95, player.critChance + critBonus);
+      const baseD = isRepeatStrike ? dmg * 0.55 : dmg;
+      const finalDmg = baseD * (isCrit ? player.critMult : 1);
+      damageEnemy(target, finalDmg, isCrit, 0, -0.8, color, { shock: !!opts.shock });
+
+      if (isCrit && opts.critStun) {
+        triggerThunderStrike(target.x, target.z, dmg * 0.85);
+      }
 
       cx = target.x;
       cz = target.z;
       target = null;
+    }
+
+    if (opts.spawnOrb && lastTarget) {
+      spawnLightningOrb(lastTarget.x, lastTarget.z, dmg * 0.62, 2.0);
     }
   }
 
@@ -1947,10 +1975,14 @@
       group.add(glow);
     }
 
+    if (b.scaleMult && b.scaleMult !== 1) {
+      group.scale.setScalar(b.scaleMult);
+    }
     group.position.set(b.x, 0.78, b.z);
     group.rotation.y = Math.atan2(b.vx, b.vz);
     dynamicGroup.add(group);
     b.mesh = group;
+    b.maxLife = b.maxLife || b.life;
     bullets.push(b);
   }
 
@@ -1979,10 +2011,15 @@
     return best;
   }
 
-  function fireWeapon(wSlot) {
+  function fireWeapon(wSlot, isDoubleTap = false) {
     const def = getWeaponDef(wSlot.id);
     const lvl = wSlot.level;
-    const dmgScale = (1 + (lvl - 1) * 0.25) * player.dmgMult;
+    const dmgScale = (1 + (lvl - 1) * 0.14) * player.dmgMult;
+
+    if (!isDoubleTap) {
+      wSlot.shotCount = (wSlot.shotCount || 0) + 1;
+    }
+    const shotNum = wSlot.shotCount || 1;
 
     if (wSlot.id === 'lightning') {
       let nearest = null;
@@ -1997,7 +2034,22 @@
       }
       if (!nearest) return false;
       AudioFX.shoot('lightning');
-      triggerChainLightning(player.x, player.z - 0.5, nearest, def.damage * dmgScale, def.chains + (lvl - 1), 4.6, '#fde047');
+      const bonusChains = (lvl >= 2 ? 1 : 0) + (lvl >= 4 ? 1 : 0);
+      triggerChainLightning(
+        player.x,
+        player.z - 0.5,
+        nearest,
+        def.damage * dmgScale,
+        def.chains + bonusChains,
+        4.6,
+        '#fde047',
+        {
+          shock: lvl >= 2,
+          repeatSingle: lvl >= 3 ? 2 : 0,
+          spawnOrb: lvl >= 4,
+          critStun: lvl >= 5,
+        }
+      );
       return true;
     }
 
@@ -2012,43 +2064,107 @@
 
     AudioFX.shoot(wSlot.id);
 
-    let count = def.count || 1;
-    if (wSlot.id === 'shotgun' || wSlot.id === 'shatter_blast' || wSlot.id === 'plasma_ricochet') {
-      count += Math.floor((lvl - 1) * 0.75);
-    } else if (wSlot.id === 'ricochet' && lvl >= 4) {
-      count = 2;
+    // Double-Tap second volley for Shotgun lvl>=2, Shatter Blast lvl>=2, Plasma Ricochet lvl>=3
+    if (!isDoubleTap) {
+      if (
+        (wSlot.id === 'shotgun' && lvl >= 2) ||
+        (wSlot.id === 'shatter_blast' && lvl >= 2) ||
+        (wSlot.id === 'plasma_ricochet' && lvl >= 3)
+      ) {
+        delayedShots.push({ wSlot, delay: 0.15 });
+      }
     }
 
-    const spread = def.spread || 0.16;
-    const speed3D = (def.speed || 440) * 0.04; // Convert to crisp 3D units/sec
+    let count = def.count || 1;
+    if (wSlot.id === 'shotgun') {
+      count += (lvl >= 3 ? 1 : 0) + (lvl >= 5 ? 1 : 0);
+    } else if (wSlot.id === 'shatter_blast') {
+      count += (lvl >= 3 ? 1 : 0) + (lvl >= 5 ? 1 : 0);
+    } else if (wSlot.id === 'plasma_ricochet') {
+      count += (lvl >= 5 ? 1 : 0);
+    }
+
+    const spread = (def.spread || 0.16) * (isDoubleTap ? 1.22 : 1.0);
+    const speed3D = (def.speed || 440) * 0.04;
+
+    const isRicochetGiga = wSlot.id === 'ricochet' && lvl >= 5 && shotNum % 4 === 0;
+    const isStormGiga = wSlot.id === 'storm_pinball' && lvl >= 5 && shotNum % 3 === 0;
+    const isFrostNovaShot =
+      (wSlot.id === 'frost' && lvl >= 3 && shotNum % 3 === 0) ||
+      (wSlot.id === 'shatter_blast' && lvl >= 3 && !isDoubleTap && shotNum % 2 === 0);
+
+    const extraBounces =
+      (wSlot.id === 'ricochet' ? (lvl >= 2 ? 1 : 0) + (lvl >= 4 ? 1 : 0) : 0) +
+      (wSlot.id === 'storm_pinball' ? (lvl >= 4 ? 1 : 0) : 0) +
+      (wSlot.id === 'plasma_ricochet' ? (lvl >= 3 ? 1 : 0) : 0);
+
+    const extraPierce =
+      wSlot.id === 'frost' ? (lvl >= 2 ? 1 : 0) + (lvl >= 4 ? 1 : 0) : 0;
 
     for (let i = 0; i < count; i++) {
       const offset = count === 1 ? 0 : ((i / (count - 1)) - 0.5) * spread;
       const ang = baseAngle + offset + rand(-0.025, 0.025);
 
+      const giga = isRicochetGiga || (isStormGiga && i === 0);
+      const life = def.life || 2.6;
+
       spawnBulletMesh({
         weaponId: wSlot.id,
+        weaponLevel: lvl,
         x: player.x + Math.cos(ang) * 0.6,
         z: player.z + Math.sin(ang) * 0.6,
-        vx: Math.cos(ang) * speed3D,
-        vz: Math.sin(ang) * speed3D,
-        radius: (def.radius || 6) * 0.042,
-        damage: def.damage * dmgScale,
+        vx: Math.cos(ang) * speed3D * (giga ? 0.85 : 1.0),
+        vz: Math.sin(ang) * speed3D * (giga ? 0.85 : 1.0),
+        radius: (def.radius || 6) * 0.042 * (giga ? 1.85 : 1.0),
+        scaleMult: giga ? 1.85 : 1.0,
+        damage: def.damage * dmgScale * (giga ? 1.75 : 1.0),
         color: def.color,
-        bounces: (def.bounces || 0) + player.bonusBounces + (wSlot.id === 'ricochet' || wSlot.id === 'storm_pinball' ? (lvl - 1) : 0),
-        pierce: (def.pierce || 0) + (wSlot.id === 'frost' || wSlot.id === 'saw' ? (lvl - 1) : 0),
-        knockback: (def.knockback || 110) * 0.032,
+        bounces: (def.bounces || 0) + player.bonusBounces + extraBounces,
+        pierce: giga ? 99 : (def.pierce || 0) + extraPierce,
+        knockback: (def.knockback || 110) * 0.026 * (giga ? 1.6 : 1.0),
         slow: def.slow || 0,
         slowDuration: def.slowDuration || 0,
-        life: def.life || 2.6,
+        life,
+        maxLife: life,
         hitIds: new Set(),
+        enemiesHit: 0,
+        kineticWall: (wSlot.id === 'ricochet' && lvl >= 2) || (wSlot.id === 'storm_pinball' && lvl >= 2) || (wSlot.id === 'plasma_ricochet' && lvl >= 2),
+        kineticStacks: 0,
+        splitOnFirstWall: wSlot.id === 'ricochet' && lvl >= 3 && !giga,
+        homingBounce: (wSlot.id === 'ricochet' && lvl >= 4) || (wSlot.id === 'storm_pinball' && lvl >= 3),
+        shrapnelWall: wSlot.id === 'shotgun' && lvl >= 5,
+        pointBlankBonus:
+          wSlot.id === 'shotgun' && lvl >= 4 ? 0.55 :
+          (wSlot.id === 'shatter_blast' && lvl >= 4) || (wSlot.id === 'plasma_ricochet' && lvl >= 4) ? 0.50 : 0,
+        burnDps:
+          wSlot.id === 'shotgun' && lvl >= 3 ? def.damage * dmgScale * 0.55 :
+          wSlot.id === 'plasma_ricochet' && lvl >= 2 ? def.damage * dmgScale * 0.65 : 0,
+        brittle: (wSlot.id === 'frost' && lvl >= 2) || (wSlot.id === 'shatter_blast' && lvl >= 2),
+        frostNova: isFrostNovaShot && i === Math.floor(count / 2),
+        iceTrail: (wSlot.id === 'frost' && lvl >= 4) || (wSlot.id === 'shatter_blast' && lvl >= 4 && i % 2 === 0),
+        iceTrailTimer: 0.08,
+        frostShardBurst: wSlot.id === 'frost' && lvl >= 5,
+        shatterOnKill: !!def.shatterOnKill,
+        shatterCount: wSlot.id === 'shatter_blast' && lvl >= 5 ? 8 : 5,
         isSaw: wSlot.id === 'saw' || wSlot.id === 'volt_saw',
+        boomerang: (wSlot.id === 'saw' && lvl >= 2) || (wSlot.id === 'volt_saw' && lvl >= 2),
+        returning: false,
+        bleedPct:
+          wSlot.id === 'saw' && lvl >= 3 ? 0.036 :
+          wSlot.id === 'volt_saw' && lvl >= 3 ? 0.032 : 0,
+        meatgrinder: (wSlot.id === 'saw' && lvl >= 4) || (wSlot.id === 'volt_saw' && lvl >= 4),
+        grindTimer: 0,
+        shockOnHit: wSlot.id === 'storm_pinball' || (wSlot.id === 'volt_saw' && lvl >= 2),
         isStormPinball: wSlot.id === 'storm_pinball',
+        stormOrbOnEnd: wSlot.id === 'storm_pinball' && lvl >= 4,
+        stormCritStun: wSlot.id === 'storm_pinball' && lvl >= 5,
+        stormRepeatSingle: wSlot.id === 'storm_pinball' && lvl >= 3 ? 1 : 0,
+        stormExtraChain: wSlot.id === 'storm_pinball' && lvl >= 2 ? 1 : 0,
         chainDamage: (def.chainDamage || 0) * dmgScale,
         chainRange: 4.5,
-        shatterOnKill: !!def.shatterOnKill,
         explodeOnEnd: !!def.explodeOnEnd,
-        explodeRadius: 2.6,
+        explodeRadius: wSlot.id === 'plasma_ricochet' && lvl >= 4 ? 3.3 : 2.6,
+        supernovaSplit: wSlot.id === 'plasma_ricochet' && lvl >= 5,
         shockAuraRadius: def.shockAuraRadius ? 3.2 : 0,
         shockDamage: (def.shockDamage || 0) * dmgScale,
         shockTimer: 0.14,
@@ -2070,7 +2186,32 @@
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       if (dist2D(b.x, b.z, e.x, e.z) <= b.explodeRadius + e.radius) {
-        damageEnemy(e, b.damage * 1.15, false, 0, -5.5, '#ff8552');
+        const pb = b.pointBlankBonus && e.z > -1.0 ? 1 + b.pointBlankBonus : 1;
+        damageEnemy(e, b.damage * 1.15 * pb, false, 0, -2.5, '#ff8552', { burnDps: b.burnDps });
+      }
+    }
+
+    if (b.supernovaSplit) {
+      for (let k = 0; k < 3; k++) {
+        const ang = (Math.PI * 2 * k) / 3 + rand(-0.3, 0.3);
+        spawnBulletMesh({
+          weaponId: 'plasma_ricochet',
+          x: b.x,
+          z: b.z,
+          vx: Math.cos(ang) * 14.5,
+          vz: Math.sin(ang) * 14.5,
+          radius: 0.2,
+          scaleMult: 0.7,
+          damage: b.damage * 0.55,
+          color: '#ff5d47',
+          bounces: 2,
+          pierce: 0,
+          knockback: 2.0,
+          burnDps: b.burnDps,
+          life: 0.85,
+          maxLife: 0.85,
+          hitIds: new Set(),
+        });
       }
     }
   }
@@ -2116,7 +2257,7 @@
     if (player.xp >= player.xpToNext) {
       player.xp -= player.xpToNext;
       player.level++;
-      player.xpToNext = Math.round(player.xpToNext * 1.32 + 10);
+      player.xpToNext = Math.round(player.xpToNext * 1.38 + 14);
       AudioFX.levelUp();
       openUpgradeModal('level');
     }
@@ -2166,7 +2307,7 @@
           const w2 = player.weapons.find((w) => w.id === f.requires[1]);
           const newLvl = Math.min(f.maxLevel, Math.max(1, Math.floor(((w1 ? w1.level : 1) + (w2 ? w2.level : 1)) / 2)));
           player.weapons = player.weapons.filter((w) => w.id !== f.requires[0] && w.id !== f.requires[1]);
-          player.weapons.push({ id: f.id, level: newLvl, cd: 0.1 });
+          player.weapons.push({ id: f.id, level: newLvl, cd: 0.1, shotCount: 0 });
           stats.fusionsMade++;
           AudioFX.fusion();
           showBanner(`СЛИЯНИЕ: ${f.name.toUpperCase()}!`, 2.4);
@@ -2202,7 +2343,7 @@
             tag: fusionHint ? 'К СЛИЯНИЮ' : 'НОВОЕ',
             desc: w.desc + fusionHint,
             apply() {
-              player.weapons.push({ id: w.id, level: 1, cd: 0.15 });
+              player.weapons.push({ id: w.id, level: 1, cd: 0.15, shotCount: 0 });
             },
           });
         }
@@ -2212,13 +2353,15 @@
     for (const slot of player.weapons) {
       const def = getWeaponDef(slot.id);
       if (slot.level < def.maxLevel) {
+        const nextLvl = slot.level + 1;
+        const modInfo = def.levelMods && def.levelMods[nextLvl];
         weaponCandidates.push({
           id: 'upg_' + slot.id,
-          name: `${def.name} ур.${slot.level + 1}`,
+          name: modInfo ? `${def.name}: ${modInfo.title}` : `${def.name} ур.${nextLvl}`,
           icon: def.icon,
-          rarity: def.isFusion ? 'fusion' : 'common',
-          tag: `УР. ${slot.level + 1}`,
-          desc: def.upgradeDesc,
+          rarity: def.isFusion ? 'fusion' : (nextLvl === def.maxLevel ? 'rare' : 'common'),
+          tag: modInfo ? modInfo.tag : `УР. ${nextLvl}`,
+          desc: modInfo ? modInfo.desc : def.upgradeDesc,
           apply() {
             slot.level++;
           },
@@ -2348,8 +2491,8 @@
     }
     if (m.instantHeal) player.hp = Math.min(player.maxHp, player.hp + m.instantHeal);
     if (m.bloodPact) {
-      player.hp = Math.max(10, player.hp - 15);
-      player.dmgMult += 0.30;
+      player.hp = Math.max(10, player.hp - 20);
+      player.dmgMult += 0.20;
     }
     if (m.preBossHealPct) player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * m.preBossHealPct));
     if (m.preBossDmg) player.dmgMult += m.preBossDmg;
@@ -2434,27 +2577,71 @@
 
   function updateBoss(e, dt) {
     bossFill.style.width = `${clamp((e.hp / e.maxHp) * 100, 0, 100)}%`;
-    if (!e.phase2 && e.hp < e.maxHp * 0.5) {
-      e.phase2 = true;
-      AudioFX.bossRoar();
-      addShake(0.4, 0.35);
-      showBanner('ДЖАГГЕРНАУТ В ЯРОСТИ!', 1.8);
+
+    if (e.shieldTimer > 0) {
+      e.shieldTimer = Math.max(0, e.shieldTimer - dt);
+      if (e.shieldMesh) {
+        e.shieldMesh.position.set(e.x, 0.25, e.z);
+        e.shieldMesh.rotation.z += dt * 4;
+      }
+      if (e.shieldTimer <= 0 && e.shieldMesh) {
+        removeMesh(e.shieldMesh);
+        e.shieldMesh = null;
+      }
     }
 
-    const spdMult = e.phase2 ? 1.32 : 1.0;
+    if (!e.phase2 && e.hp < e.maxHp * 0.5) {
+      e.phase2 = true;
+      e.shieldTimer = 1.25;
+      AudioFX.bossRoar();
+      addShake(0.5, 0.45);
+      showBanner('ДЖАГГЕРНАУТ В ЯРОСТИ! ЩИТ АКТИВИРОВАН!', 2.2);
+
+      // Visual phase-2 invulnerability shield ring
+      const sRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.7, 2.05, 28),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, fog: false })
+      );
+      sRing.rotation.x = -Math.PI / 2;
+      sRing.position.set(e.x, 0.25, e.z);
+      dynamicGroup.add(sRing);
+      e.shieldMesh = sRing;
+
+      // Shockwave & deflect nearby player bullets
+      const waveMat = new THREE.MeshBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+      const wave = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.9, 28), waveMat);
+      wave.rotation.x = -Math.PI / 2;
+      wave.position.set(e.x, 0.16, e.z);
+      dynamicGroup.add(wave);
+      shockwaves.push({ mesh: wave, mat: waveMat, maxScale: 7.5, life: 0.38, maxLife: 0.38 });
+
+      for (let bi = bullets.length - 1; bi >= 0; bi--) {
+        if (dist2D(bullets[bi].x, bullets[bi].z, e.x, e.z) < 5.5) {
+          removeMesh(bullets[bi].mesh);
+          bullets.splice(bi, 1);
+        }
+      }
+
+      // Phase-2 guard squad
+      spawnEnemy('charger', LANES[0], e.z + 1.5, 0.75);
+      spawnEnemy('charger', LANES[4], e.z + 1.5, 0.75);
+      spawnEnemy('shooter', LANES[2], e.z + 2.2, 0.75);
+    }
+
+    const spdMult = e.phase2 ? 1.38 : 1.0;
 
     if (e.aiState === 'enter') {
-      e.z += 5.5 * dt;
+      e.z += 5.8 * dt;
       if (e.z >= -8.5) {
         e.z = -8.5;
         e.aiState = 'idle';
-        e.aiTimer = 1.1;
+        e.aiTimer = 0.85;
       }
       return;
     }
 
     if (e.aiState === 'idle') {
-      e.x += clamp(player.x - e.x, -3.2, 3.2) * dt * spdMult;
+      e.x += clamp(player.x - e.x, -3.5, 3.5) * dt * spdMult;
       e.z += (-8.5 - e.z) * 2.5 * dt;
       e.aiTimer -= dt * spdMult;
 
@@ -2462,31 +2649,46 @@
         const pat = e.patternIdx % 3;
         e.patternIdx++;
         if (pat === 0) {
-          // Ricocheting corridor fan volley
+          // Ricocheting corridor fan volley (double staggered in Phase 2!)
           const count = e.phase2 ? 7 : 5;
           const aim = Math.atan2(player.z - e.z, player.x - e.x);
           for (let i = 0; i < count; i++) {
-            const ang = aim + ((i / (count - 1)) - 0.5) * 1.1;
-            const spd = e.phase2 ? 9.5 : 7.8;
-            spawnEnemyBullet(e.x, e.z + 1.0, Math.cos(ang) * spd, Math.sin(ang) * spd, 16, 0xff4d6d, (i === 0 || i === count - 1) ? 2 : 0);
+            const ang = aim + ((i / (count - 1)) - 0.5) * 1.18;
+            const spd = e.phase2 ? 10.2 : 8.4;
+            const bounceCount = (i <= 1 || i >= count - 2) ? 2 : 0;
+            spawnEnemyBullet(e.x, e.z + 1.0, Math.cos(ang) * spd, Math.sin(ang) * spd, 18, 0xff4d6d, bounceCount);
+          }
+          if (e.phase2) {
+            for (let i = 0; i < 4; i++) {
+              const ang = aim + ((i / 3) - 0.5) * 0.85;
+              spawnEnemyBullet(e.x, e.z + 1.4, Math.cos(ang) * 7.6, Math.sin(ang) * 7.6, 16, 0xd946ef, 1);
+            }
           }
           AudioFX.shoot('shotgun');
-          e.aiTimer = 1.75;
+          e.aiTimer = e.phase2 ? 1.35 : 1.55;
         } else if (pat === 1) {
           // Telegraphed corridor lane charge
           e.aiState = 'telegraph';
-          e.aiTimer = e.phase2 ? 0.72 : 0.95;
+          e.aiTimer = e.phase2 ? 0.62 : 0.85;
           const ang = Math.atan2(player.z - e.z, player.x - e.x);
           e.chargeDx = Math.cos(ang);
           e.chargeDz = Math.sin(ang);
-          createTelegraphBeam(e, 2.4);
+          createTelegraphBeam(e, 2.5);
           AudioFX.dashTelegraph();
         } else {
-          // Summon corridor rank + explosive barrel
-          [LANES[0], LANES[2], LANES[4]].forEach((lx) => spawnEnemy('swarm', lx, e.z + 1.8));
+          // Summon corridor squad + explosive barrel
+          if (e.phase2) {
+            spawnEnemy('charger', LANES[0], e.z + 1.8, 0.7);
+            spawnEnemy('shooter', LANES[2], e.z + 1.8, 0.7);
+            spawnEnemy('charger', LANES[4], e.z + 1.8, 0.7);
+          } else {
+            spawnEnemy('swarm', LANES[0], e.z + 1.8, 0.8);
+            spawnEnemy('shooter', LANES[2], e.z + 1.8, 0.75);
+            spawnEnemy('swarm', LANES[4], e.z + 1.8, 0.8);
+          }
           if (barrels.length < 2) spawnBarrel(LANES[randInt(1, 3)], e.z + 3.2);
           AudioFX.bossRoar();
-          e.aiTimer = 2.0;
+          e.aiTimer = e.phase2 ? 1.55 : 1.8;
         }
       }
     } else if (e.aiState === 'telegraph') {
@@ -2495,11 +2697,11 @@
         removeMesh(e.telegraphMesh);
         e.telegraphMesh = null;
         e.aiState = 'charge';
-        e.aiTimer = 0.9;
+        e.aiTimer = 0.88;
         AudioFX.explosion();
       }
     } else if (e.aiState === 'charge') {
-      const cSpd = 15.5 * spdMult;
+      const cSpd = 17.2 * spdMult;
       e.x += e.chargeDx * cSpd * dt;
       e.z += e.chargeDz * cSpd * dt;
       e.aiTimer -= dt;
@@ -2507,30 +2709,30 @@
       if (e.x < -WALL_X + e.radius) {
         e.x = -WALL_X + e.radius;
         e.chargeDx = Math.abs(e.chargeDx);
-        addShake(0.22, 0.12);
+        addShake(0.24, 0.14);
       } else if (e.x > WALL_X - e.radius) {
         e.x = WALL_X - e.radius;
         e.chargeDx = -Math.abs(e.chargeDx);
-        addShake(0.22, 0.12);
+        addShake(0.24, 0.14);
       }
 
       if (e.z > 5.8 || e.aiTimer <= 0) {
-        addShake(0.35, 0.22);
-        const ring = e.phase2 ? 8 : 6;
+        addShake(0.38, 0.24);
+        const ring = e.phase2 ? 10 : 8;
         for (let i = 0; i < ring; i++) {
           const ang = (Math.PI * 2 * i) / ring;
-          spawnEnemyBullet(e.x, e.z, Math.cos(ang) * 7.2, Math.sin(ang) * 7.2, 14, 0xfb7185, 0);
+          spawnEnemyBullet(e.x, e.z, Math.cos(ang) * 7.8, Math.sin(ang) * 7.8, 16, 0xfb7185, 0);
         }
         e.aiState = 'recover';
-        e.aiTimer = 1.15;
+        e.aiTimer = e.phase2 ? 0.9 : 1.05;
       }
     } else if (e.aiState === 'recover') {
-      e.x += (0 - e.x) * 2.2 * dt;
-      e.z += (-8.5 - e.z) * 2.4 * dt;
+      e.x += (0 - e.x) * 2.4 * dt;
+      e.z += (-8.5 - e.z) * 2.6 * dt;
       e.aiTimer -= dt;
       if (e.aiTimer <= 0) {
         e.aiState = 'idle';
-        e.aiTimer = 1.0;
+        e.aiTimer = e.phase2 ? 0.75 : 0.9;
       }
     }
   }
@@ -2544,7 +2746,7 @@
 
     room.barrelTimer -= dt * room.mod.barrelRate;
     if (room.barrelTimer <= 0 && !room.clearing) {
-      room.barrelTimer = rand(5.0, 7.5);
+      room.barrelTimer = rand(5.2, 7.8);
       if (barrels.length < 3) spawnBarrel();
     }
 
@@ -2552,7 +2754,7 @@
       room.waveTimer -= dt;
       if (room.waveTimer <= 0) {
         spawnCorridorFormation();
-        room.waveTimer = Math.max(2.1, 3.8 - room.index * 0.35 - pct * 0.7);
+        room.waveTimer = Math.max(1.45, 3.05 - room.index * 0.42 - pct * 0.65);
       }
     } else {
       room.clearing = true;
@@ -2608,7 +2810,7 @@
       const tl = torchLights[i];
       tl.position.z += speed * dt;
       if (tl.position.z > 14) tl.position.z -= 32;
-      tl.intensity = 4.2 + Math.sin(t * 1.3 + i * 2.1) * 0.65;
+      tl.intensity = 1.45 + Math.sin(t * 1.3 + i * 2.1) * 0.25;
     }
 
     // Drift bioluminescent spore motes through the tunnel air
