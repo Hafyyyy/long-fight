@@ -98,7 +98,7 @@
   const scene = new THREE.Scene();
   // Pure pitch-black Shroom & Gloom abyss
   scene.background = new THREE.Color(0x000000);
-  scene.fog = new THREE.FogExp2(0x000000, 0.056);
+  scene.fog = new THREE.FogExp2(0x000000, 0.044);
 
   // Steep corridor perspective camera (~50° downward angle)
   const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.5, 70);
@@ -340,8 +340,9 @@
       side: THREE.DoubleSide,
       roughness: 0.86,
       metalness: 0.04,
-      emissive: new THREE.Color(0x000000),
-      emissiveIntensity: 0,
+      emissiveMap: tex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.24,
     });
 
     const card = new THREE.Mesh(planeGeo, mat);
@@ -419,17 +420,17 @@
 
   function setGroupFlash(group, mode) {
     // mode: 'normal' | 'hit' | 'slow' — tint emissive on cardboard cutout cleanly!
-    const mat = group.userData && group.userData.cardMat;
-    if (!mat) return;
+    if (!group || !group.userData || !group.userData.cardMat) return;
+    const mat = group.userData.cardMat;
     if (mode === 'hit') {
       mat.emissive.setHex(0xffffff);
-      mat.emissiveIntensity = 0.85;
+      mat.emissiveIntensity = 1.15;
     } else if (mode === 'slow') {
       mat.emissive.setHex(0x38bdf8);
-      mat.emissiveIntensity = 0.55;
+      mat.emissiveIntensity = 0.72;
     } else {
-      mat.emissive.setHex(0x000000);
-      mat.emissiveIntensity = 0;
+      mat.emissive.setHex(0xffffff);
+      mat.emissiveIntensity = 0.24;
     }
   }
 
@@ -2107,7 +2108,7 @@
       b.mesh.position.set(b.x, 0, b.z);
       if (b.hitFlash > 0) {
         b.hitFlash -= dt;
-        b.mesh.userData.cyl.material = b.hitFlash > 0 ? whiteFlashMat : b.mesh.userData.baseMat;
+        setGroupFlash(b.mesh, b.hitFlash > 0 ? 'hit' : 'normal');
       }
       if (b.hp <= 0) {
         removeMesh(b.mesh);
