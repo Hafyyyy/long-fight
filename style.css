@@ -52,7 +52,6 @@ html, body {
   width: 100%;
   height: 100%;
   touch-action: none;
-  filter: contrast(1.12) saturate(1.25);
 }
 
 #fx-canvas {
@@ -601,7 +600,7 @@ html, body {
   inset: 0;
   pointer-events: none;
   z-index: 6;
-  background: radial-gradient(ellipse at center, transparent 62%, rgba(12, 6, 16, 0.34) 100%);
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(8, 4, 12, 0.58) 100%);
 }
 
 .pill, .icon-btn, .weapon-chip {

@@ -96,53 +96,61 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  // Shroom & Gloom Bright, Juicy Unlit Biomes (clean light floor base + luminous colored mist — ZERO gloomy black mud!)
+  // Shroom & Gloom Balanced 2.5D Diorama Biomes (MeshLambertMaterial = crisp hand-drawn colors + REAL 3D shadows & depth!)
   const BIOMES = {
     1: {
-      // Ref Screenshot 2: Bright Juicy Moss-Green Floor + Vivid Terracotta-Orange Walls & Warm Red-Orange Mist!
-      bg: 0x6e241b,
-      fog: 0x7d291e,
-      fogDensity: 0.022,
-      floorTint: 0x8ad158,
-      wallTint: 0xe36d42,
-      propTint: 0xa4e864,
-      mobGlow: 0x9eff52,
-      accentA: 0xb8ff4d,
-      accentB: 0xff8c38,
+      // Ref Screenshot 2: Grounded Deep Moss-Olive Floor + Warm Terracotta Walls + Deep Crimson-Brown Cavern Depth
+      bg: 0x1c0809,
+      fog: 0x260b0c,
+      fogDensity: 0.036,
+      floorTint: 0x527a34,
+      wallTint: 0xa64d32,
+      propTint: 0x6ea142,
+      hemiSky: 0xdff5cc,
+      hemiGround: 0x211014,
+      playerLight: 0xffe4a8,
+      accentA: 0xa6ff4d,
+      accentB: 0xff7b36,
     },
     2: {
-      // Ref Screenshot 3: Electric Cobalt-Blue Cavern + Bright Cyan-Aqua Glow!
-      bg: 0x162f78,
-      fog: 0x1c3d96,
-      fogDensity: 0.022,
-      floorTint: 0x4b8cf5,
-      wallTint: 0x3b6ee0,
-      propTint: 0x5ce6ff,
-      mobGlow: 0x52fff0,
+      // Ref Screenshot 3: Deep Cobalt-Indigo Cavern + Crisp Cyan Glow
+      bg: 0x070d26,
+      fog: 0x0b153b,
+      fogDensity: 0.036,
+      floorTint: 0x2a54a8,
+      wallTint: 0x244294,
+      propTint: 0x389ce0,
+      hemiSky: 0x9ceeff,
+      hemiGround: 0x0d1438,
+      playerLight: 0x80fff2,
       accentA: 0x26ffff,
       accentB: 0x818cf8,
     },
     3: {
-      // Ref Screenshot 1: Rich Lavender-Violet Cavern + Warm Ochre Stone + Bright Gold Glow!
-      bg: 0x3c1f5e,
-      fog: 0x4c2875,
-      fogDensity: 0.022,
-      floorTint: 0xd49d72,
-      wallTint: 0xa66bc4,
-      propTint: 0xd496f0,
-      mobGlow: 0xffe454,
+      // Ref Screenshot 1: Deep Violet Shadows + Warm Ochre Stone + Golden Glow
+      bg: 0x140a21,
+      fog: 0x1f1033,
+      fogDensity: 0.036,
+      floorTint: 0x8f694e,
+      wallTint: 0x6c4a85,
+      propTint: 0x8a64a8,
+      hemiSky: 0xffe4b5,
+      hemiGround: 0x1e1030,
+      playerLight: 0xffe082,
       accentA: 0xffdc40,
-      accentB: 0xd094ff,
+      accentB: 0xc084fc,
     },
     4: {
-      // Boss: Vivid Berry-Magenta Heart!
-      bg: 0x591442,
-      fog: 0x6e1a52,
-      fogDensity: 0.021,
-      floorTint: 0xd65ca0,
-      wallTint: 0xf04888,
-      propTint: 0xff85d8,
-      mobGlow: 0xff70c8,
+      // Boss: Deep Berry-Magenta Mycelium Heart
+      bg: 0x1c0515,
+      fog: 0x2b0821,
+      fogDensity: 0.034,
+      floorTint: 0x853064,
+      wallTint: 0xa32658,
+      propTint: 0xc754a8,
+      hemiSky: 0xffc2eb,
+      hemiGround: 0x24071b,
+      playerLight: 0xff94d6,
       accentA: 0xff52a8,
       accentB: 0xe879f9,
     },
@@ -159,15 +167,36 @@
   camera.position.set(0, BASE_CAM_Y, BASE_CAM_Z);
   camera.lookAt(0, 0, LOOK_Z);
 
-  // Clean neutral lighting for 3D pickups/gems (2D art uses pure crisp MeshBasicMaterial!)
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444455, 1.0);
+  // Crisp 2.5D Diorama Lighting: real cast shadows + gentle depth falloff, zero sepia wash!
+  const hemiLight = new THREE.HemisphereLight(BIOMES[1].hemiSky, BIOMES[1].hemiGround, 0.58);
   scene.add(hemiLight);
 
-  const playerLight = new THREE.PointLight(0xffffff, 0.6, 12, 1.5);
-  playerLight.position.set(0, 2.8, 6.4);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.72);
+  dirLight.position.set(4.5, 16, 8.5);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 42;
+  dirLight.shadow.camera.left = -7.5;
+  dirLight.shadow.camera.right = 7.5;
+  dirLight.shadow.camera.top = 22;
+  dirLight.shadow.camera.bottom = -12;
+  dirLight.shadow.bias = -0.001;
+  scene.add(dirLight);
+
+  // Focused lantern pool around hero for foreground depth
+  const playerLight = new THREE.PointLight(BIOMES[1].playerLight, 1.35, 14, 1.6);
+  playerLight.position.set(0, 3.0, 6.4);
   scene.add(playerLight);
 
   const torchLights = [];
+  for (let i = 0; i < 3; i++) {
+    const tl = new THREE.PointLight(i % 2 === 0 ? BIOMES[1].accentA : BIOMES[1].accentB, 1.05, 11, 1.8);
+    tl.position.set(i % 2 === 0 ? -3.4 : 3.4, 2.8, -14 + i * 10);
+    scene.add(tl);
+    torchLights.push(tl);
+  }
 
   // Hand-drawn Shroom & Gloom Procedural Marker Textures (85% clean bright surface + playful black marker strokes!)
   const texLoader = new THREE.TextureLoader();
@@ -310,8 +339,8 @@
   propShroomTex.encoding = THREE.sRGBEncoding;
   propShroomTex.anisotropy = maxAniso;
 
-  // Unlit crisp MeshBasicMaterial for floor, walls, and layered 2D mushrooms — 100% punchy color, zero sepia mud!
-  const floorMat = new THREE.MeshBasicMaterial({
+  // MeshLambertMaterial: crisp hand-drawn colors + REAL cast/receive 3D shadows & depth!
+  const floorMat = new THREE.MeshLambertMaterial({
     map: floorTex,
     color: new THREE.Color(BIOMES[1].floorTint),
   });
@@ -319,19 +348,44 @@
   const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(WALL_X * 2 + 1.4, 56), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.position.set(0, 0, -8);
+  floorMesh.receiveShadow = true;
   scene.add(floorMesh);
 
-  const stoneMat = new THREE.MeshBasicMaterial({
+  // Soft dark Ambient Occlusion shadow strips hugging both left & right corridor walls for instant 3D tunnel depth!
+  function createWallAoTex(fromLeft) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 16;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(fromLeft ? 0 : 128, 0, fromLeft ? 128 : 0, 0);
+    grad.addColorStop(0, 'rgba(6, 4, 10, 0.78)');
+    grad.addColorStop(0.45, 'rgba(6, 4, 10, 0.32)');
+    grad.addColorStop(1, 'rgba(6, 4, 10, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 16);
+    return new THREE.CanvasTexture(c);
+  }
+  [-1, 1].forEach((side) => {
+    const aoMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 56),
+      new THREE.MeshBasicMaterial({ map: createWallAoTex(side === -1), transparent: true, depthWrite: false })
+    );
+    aoMesh.rotation.x = -Math.PI / 2;
+    aoMesh.position.set(side * (WALL_X - 0.95), 0.015, -8);
+    scene.add(aoMesh);
+  });
+
+  const stoneMat = new THREE.MeshLambertMaterial({
     map: wallTex,
     color: new THREE.Color(BIOMES[1].wallTint),
   });
-  const propMat = new THREE.MeshBasicMaterial({
+  const propMat = new THREE.MeshLambertMaterial({
     map: propShroomTex,
     color: new THREE.Color(BIOMES[1].propTint),
     alphaTest: 0.42,
     side: THREE.DoubleSide,
   });
-  const trimMat = new THREE.MeshBasicMaterial({ color: 0x0d0b10 });
+  const trimMat = new THREE.MeshLambertMaterial({ color: 0x16121c });
   const sporeTealMat = new THREE.MeshBasicMaterial({ color: BIOMES[1].accentA, fog: false });
   const sporeAmberMat = new THREE.MeshBasicMaterial({ color: BIOMES[1].accentB, fog: false });
 
@@ -343,6 +397,12 @@
     floorMat.color.setHex(b.floorTint);
     stoneMat.color.setHex(b.wallTint);
     propMat.color.setHex(b.propTint);
+    hemiLight.color.setHex(b.hemiSky);
+    hemiLight.groundColor.setHex(b.hemiGround);
+    playerLight.color.setHex(b.playerLight);
+    for (let i = 0; i < torchLights.length; i++) {
+      torchLights[i].color.setHex(i % 2 === 0 ? b.accentA : b.accentB);
+    }
     sporeTealMat.color.setHex(b.accentA);
     sporeAmberMat.color.setHex(b.accentB);
   }
@@ -511,32 +571,41 @@
     const planeGeo = new THREE.PlaneGeometry(width, height);
     planeGeo.translate(0, height * 0.5, 0);
 
-    const mat = new THREE.MeshBasicMaterial({
+    const mat = new THREE.MeshLambertMaterial({
       map: tex,
       color: new THREE.Color(0xffffff),
       alphaTest: 0.42,
       side: THREE.DoubleSide,
+      emissiveMap: tex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.22,
     });
 
     const card = new THREE.Mesh(planeGeo, mat);
     card.rotation.x = tiltX;
+    card.castShadow = true;
+    card.receiveShadow = true;
+    card.customDepthMaterial = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map: tex,
+      alphaTest: 0.42,
+    });
     g.add(card);
 
-    // Bright additive Shroom & Gloom glow pool on the floor around the mob (like Screenshot 2!)
+    // Soft additive Shroom & Gloom glow pool on the floor around the mob (like Screenshot 2!)
     if (glowHex) {
       const glowMat = new THREE.MeshBasicMaterial({
         map: softGlowTex,
         color: glowHex,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.48,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-        fog: false,
       });
       const glowDisc = new THREE.Mesh(glowPlaneGeo, glowMat);
       glowDisc.rotation.x = -Math.PI / 2;
       glowDisc.position.y = 0.03;
-      glowDisc.scale.set(shadowScale * 3.1, shadowScale * 2.4, 1);
+      glowDisc.scale.set(shadowScale * 2.9, shadowScale * 2.2, 1);
       g.add(glowDisc);
       g.userData.glowDisc = glowDisc;
     }
@@ -603,18 +672,18 @@
   }
 
   function setGroupFlash(group, mode) {
-    // mode: 'normal' | 'hit' | 'slow' — crisp unlit color tint!
+    // mode: 'normal' | 'hit' | 'slow' — crisp Lambert emissive tint!
     if (!group || !group.userData || !group.userData.cardMat) return;
     const mat = group.userData.cardMat;
     if (mode === 'hit') {
-      mat.color.setHex(0xffd0d0);
-      mat.fog = false;
+      mat.emissive.setHex(0xffffff);
+      mat.emissiveIntensity = 1.05;
     } else if (mode === 'slow') {
-      mat.color.setHex(0x6ee7ff);
-      mat.fog = true;
+      mat.emissive.setHex(0x38bdf8);
+      mat.emissiveIntensity = 0.75;
     } else {
-      mat.color.setHex(0xffffff);
-      mat.fog = true;
+      mat.emissive.setHex(0xffffff);
+      mat.emissiveIntensity = 0.22;
     }
   }
 
@@ -2872,8 +2941,8 @@
     for (let i = 0; i < torchLights.length; i++) {
       const tl = torchLights[i];
       tl.position.z += speed * dt;
-      if (tl.position.z > 14) tl.position.z -= 32;
-      tl.intensity = 1.45 + Math.sin(t * 1.3 + i * 2.1) * 0.25;
+      if (tl.position.z > 14) tl.position.z -= 30;
+      tl.intensity = 1.05 + Math.sin(t * 1.3 + i * 2.1) * 0.2;
     }
 
     // Drift bioluminescent spore motes through the tunnel air
