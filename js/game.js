@@ -90,14 +90,15 @@
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.28;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x060b0d);
-  scene.fog = new THREE.FogExp2(0x071012, 0.037);
+  // Pure pitch-black Shroom & Gloom abyss
+  scene.background = new THREE.Color(0x000000);
+  scene.fog = new THREE.FogExp2(0x000000, 0.056);
 
   // Steep corridor perspective camera (~50° downward angle)
   const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.5, 70);
@@ -107,11 +108,11 @@
   camera.position.set(0, BASE_CAM_Y, BASE_CAM_Z);
   camera.lookAt(0, 0, LOOK_Z);
 
-  // Lighting: moody Shroom & Gloom bioluminescent teal + warm amber lantern contrast
-  const hemiLight = new THREE.HemisphereLight(0x88f2e2, 0x221218, 0.82);
+  // Lighting: extreme Shroom & Gloom contrast — near-black ambient + blazing colored localized lights!
+  const hemiLight = new THREE.HemisphereLight(0x3a2858, 0x040206, 0.18);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xffe5c2, 1.05);
+  const dirLight = new THREE.DirectionalLight(0xfff0d6, 0.52);
   dirLight.position.set(3.5, 16, 9);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.width = 1024;
@@ -125,17 +126,18 @@
   dirLight.shadow.bias = -0.0008;
   scene.add(dirLight);
 
-  // Hero's glowing turquoise spore-tank lantern
-  const playerLight = new THREE.PointLight(0x3cf0d8, 1.75, 13, 1.5);
-  playerLight.position.set(0, 2.4, 6.4);
+  // Hero's blazing warm-gold lantern illuminating immediate combat zone out of pitch black
+  const playerLight = new THREE.PointLight(0xffcf70, 3.6, 15.5, 1.65);
+  playerLight.position.set(0, 2.8, 6.4);
   scene.add(playerLight);
 
-  // 4 Moving alternating bioluminescent teal & warm amber spore sconces along the corridor
+  // 4 Blazing hyper-saturated Shroom & Gloom colored lights painting the monochrome ink walls!
   const torchLights = [];
+  const SHROOM_LIGHT_COLORS = [0x00f5d4, 0xff4d00, 0x39ff14, 0xd946ef];
   for (let i = 0; i < 4; i++) {
-    const isTeal = i % 2 === 0;
-    const tl = new THREE.PointLight(isTeal ? 0x2dd4bf : 0xff8b2e, isTeal ? 2.1 : 2.3, 14, 1.5);
-    tl.position.set(isTeal ? -3.7 : 3.7, 3.2, -16 + i * 8);
+    const col = SHROOM_LIGHT_COLORS[i % SHROOM_LIGHT_COLORS.length];
+    const tl = new THREE.PointLight(col, 4.4, 13.5, 1.7);
+    tl.position.set(i % 2 === 0 ? -3.6 : 3.6, 3.1, -16 + i * 8);
     scene.add(tl);
     torchLights.push(tl);
   }
@@ -470,6 +472,8 @@
   let floatTexts = [];
   let shockwaves = [];
   let fallingCutouts = [];
+  let upgradeGates = [];
+  let gateSpawnTimer = 3.5;
 
   let currentRerollCost = 15;
   let upgradeQueue = [];
@@ -618,6 +622,8 @@
     floatTexts = [];
     shockwaves = [];
     fallingCutouts = [];
+    upgradeGates = [];
+    gateSpawnTimer = 3.5;
   }
 
   function startNewRun() {
@@ -718,6 +724,7 @@
       bossBarWrap.classList.add('hidden');
       showBanner(`КОМНАТА ${index}/3 — ${room.mod.label.toUpperCase()}`, 2.0);
       spawnBarrel(LANES[randInt(1, 3)], -9.5);
+      gateSpawnTimer = 3.2;
     }
     updateHUD();
   }
@@ -736,6 +743,200 @@
       }
     }
     return list;
+  }
+
+  // =========================================================================
+  // SCROLLING DUAL UPGRADE GATES (WALK-THROUGH CORRIDOR FRAMES)
+  // =========================================================================
+  const GATE_UPGRADES = [
+    {
+      label: '+25% УРОН',
+      sub: 'УСИЛЕНИЕ ОРУЖИЯ',
+      color: '#ff5d2a',
+      hex: 0xff5d2a,
+      apply() {
+        player.dmgMult += 0.25;
+      },
+    },
+    {
+      label: '+20% ТЕМП',
+      sub: 'СКОРОСТЬ СТРЕЛЬБЫ',
+      color: '#00f5d4',
+      hex: 0x00f5d4,
+      apply() {
+        player.atkSpdMult += 0.20;
+      },
+    },
+    {
+      label: '+35 ЛЕЧЕНИЕ',
+      sub: 'ВОССТАНОВЛЕНИЕ ХП',
+      color: '#39ff14',
+      hex: 0x39ff14,
+      apply() {
+        player.hp = Math.min(player.maxHp, player.hp + 35);
+      },
+    },
+    {
+      label: '+20 МАКС ХП',
+      sub: 'БРОНЯ И ЗАПАС ХП',
+      color: '#cbd5e1',
+      hex: 0xcbd5e1,
+      apply() {
+        player.maxHp += 20;
+        player.hp = Math.min(player.maxHp, player.hp + 20);
+      },
+    },
+    {
+      label: '+15% КРИТ',
+      sub: 'ШАНС КРИТА',
+      color: '#d946ef',
+      hex: 0xd946ef,
+      apply() {
+        player.critChance = Math.min(0.85, player.critChance + 0.15);
+      },
+    },
+    {
+      label: '+1 РИКОШЕТ',
+      sub: 'ОТСКОКИ ОТ СТЕН',
+      color: '#38bdf8',
+      hex: 0x38bdf8,
+      apply() {
+        player.bonusBounces += 1;
+      },
+    },
+    {
+      label: '+40 ЗОЛОТА',
+      sub: 'ПРЕМИЯ АГЕНТСТВА',
+      color: '#facc15',
+      hex: 0xfacc15,
+      apply() {
+        player.gold += 40;
+        stats.goldEarned += 40;
+      },
+    },
+    {
+      label: '+35% ОТБРОС',
+      sub: 'УДАРНАЯ ВОЛНА',
+      color: '#fb7185',
+      hex: 0xfb7185,
+      apply() {
+        player.knockbackMult += 0.35;
+      },
+    },
+  ];
+
+  function createGateTexture(opt) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const g = c.getContext('2d');
+
+    // Translucent colored energy/glass field
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, opt.color + 'cc');
+    grad.addColorStop(0.55, opt.color + '88');
+    grad.addColorStop(1, opt.color + '44');
+    g.fillStyle = grad;
+    g.fillRect(6, 6, 500, 244);
+
+    // Subtle grunge scan/ink streaks
+    g.fillStyle = 'rgba(0,0,0,0.22)';
+    for (let y = 14; y < 246; y += 16) {
+      g.fillRect(10, y, 492, 3);
+    }
+
+    // Heavy ink + bright glowing border frame
+    g.strokeStyle = '#000000';
+    g.lineWidth = 14;
+    g.strokeRect(7, 7, 498, 242);
+
+    g.strokeStyle = opt.color;
+    g.lineWidth = 6;
+    g.strokeRect(12, 12, 488, 232);
+
+    // Top bright bar
+    g.fillStyle = '#ffffff';
+    g.fillRect(16, 12, 480, 8);
+
+    // Bold high-contrast label text
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 54px "Segoe UI", system-ui, sans-serif';
+    g.lineWidth = 12;
+    g.strokeStyle = '#000000';
+    g.strokeText(opt.label, 256, 118);
+    g.fillStyle = '#ffffff';
+    g.fillText(opt.label, 256, 118);
+
+    // Subtitle
+    g.font = '700 24px "Segoe UI", system-ui, sans-serif';
+    g.lineWidth = 6;
+    g.strokeStyle = '#000000';
+    g.strokeText(opt.sub, 256, 182);
+    g.fillStyle = '#f8fafc';
+    g.fillText(opt.sub, 256, 182);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = maxAniso;
+    return tex;
+  }
+
+  function spawnUpgradeGatePair() {
+    const picks = shuffle(GATE_UPGRADES).slice(0, 2);
+    const leftOpt = picks[0];
+    const rightOpt = picks[1];
+
+    const panelW = WALL_X - 0.16;
+    const panelH = 2.25;
+    const group = new THREE.Group();
+    group.position.set(0, 0, SPAWN_Z);
+
+    function makePanel(opt, cx) {
+      const tex = createGateTexture(opt);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(panelW, panelH), mat);
+      mesh.position.set(cx, panelH * 0.5 + 0.08, 0);
+      group.add(mesh);
+
+      // Glowing floor strip under the gate so player clearly sees lane boundary
+      const floorStrip = new THREE.Mesh(
+        new THREE.PlaneGeometry(panelW, 0.35),
+        new THREE.MeshBasicMaterial({ color: opt.hex, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+      );
+      floorStrip.rotation.x = -Math.PI / 2;
+      floorStrip.position.set(cx, 0.05, 0);
+      group.add(floorStrip);
+
+      return { mesh, mat, floorStrip, opt };
+    }
+
+    const left = makePanel(leftOpt, -WALL_X * 0.5);
+    const right = makePanel(rightOpt, WALL_X * 0.5);
+
+    // Center divider post
+    const divider = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, panelH + 0.25, 0.16),
+      new THREE.MeshBasicMaterial({ color: 0x050505 })
+    );
+    divider.position.set(0, (panelH + 0.25) * 0.5, 0);
+    group.add(divider);
+
+    dynamicGroup.add(group);
+    upgradeGates.push({
+      group,
+      left,
+      right,
+      z: SPAWN_Z,
+      speed: 2.85,
+      triggered: false,
+    });
   }
 
   // =========================================================================
@@ -1827,7 +2028,7 @@
       const tl = torchLights[i];
       tl.position.z += speed * dt;
       if (tl.position.z > 14) tl.position.z -= 32;
-      tl.intensity = 2.0 + Math.sin(t * 1.3 + i * 2.1) * 0.4;
+      tl.intensity = 4.2 + Math.sin(t * 1.3 + i * 2.1) * 0.65;
     }
 
     // Drift bioluminescent spore motes through the tunnel air
@@ -2223,6 +2424,64 @@
       if (fc.life <= 0) {
         removeMesh(fc.mesh);
         fallingCutouts.splice(i, 1);
+      }
+    }
+
+    // Spawn & Update Scrolling Dual Upgrade Gates
+    if (!room.isBoss && room.wavesSpawned < room.totalWaves) {
+      gateSpawnTimer -= dt;
+      if (gateSpawnTimer <= 0 && upgradeGates.length === 0) {
+        spawnUpgradeGatePair();
+        gateSpawnTimer = 11.5;
+      }
+    }
+
+    for (let i = upgradeGates.length - 1; i >= 0; i--) {
+      const gate = upgradeGates[i];
+      gate.z += gate.speed * dt;
+      gate.group.position.z = gate.z;
+
+      // Highlight whichever side the player is currently aligned with
+      const onLeft = player.x < 0;
+      gate.left.mat.opacity = onLeft ? 0.98 : 0.56;
+      gate.right.mat.opacity = !onLeft ? 0.98 : 0.56;
+      gate.left.mesh.scale.setScalar(onLeft ? 1.03 : 0.98);
+      gate.right.mesh.scale.setScalar(!onLeft ? 1.03 : 0.98);
+
+      // Trigger when the moving frame reaches the player!
+      if (!gate.triggered && gate.z >= player.z - 0.35) {
+        gate.triggered = true;
+        const chosen = onLeft ? gate.left : gate.right;
+        chosen.opt.apply();
+        AudioFX.levelUp();
+        addShake(0.18, 0.14);
+        spawnParticles3D(onLeft ? -WALL_X * 0.5 : WALL_X * 0.5, 1.2, player.z, 22, chosen.opt.hex, 7.5, false);
+        floatTexts.push({
+          x: player.x,
+          y: 2.35,
+          z: player.z,
+          text: chosen.opt.label + '!',
+          color: chosen.opt.color,
+          size: 24,
+          vy: 2.1,
+          life: 1.05,
+          maxLife: 1.05,
+        });
+        updateHUD();
+
+        // Dispose textures & remove gate pair
+        gate.left.mat.map.dispose();
+        gate.right.mat.map.dispose();
+        removeMesh(gate.group);
+        upgradeGates.splice(i, 1);
+        continue;
+      }
+
+      if (gate.z > 12) {
+        gate.left.mat.map.dispose();
+        gate.right.mat.map.dispose();
+        removeMesh(gate.group);
+        upgradeGates.splice(i, 1);
       }
     }
 
