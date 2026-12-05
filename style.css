@@ -54,6 +54,15 @@ html, body {
   touch-action: none;
 }
 
+#fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
 .hidden {
   display: none !important;
 }
@@ -579,4 +588,42 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+
+/* =========================================================================
+   SHROOM & GLOOM MARKER-INK UI + SOFT VIGNETTE OVERLAY
+   ========================================================================= */
+#game-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(4, 3, 12, 0.74) 100%);
+}
+
+.pill, .icon-btn, .weapon-chip {
+  background: rgba(12, 10, 18, 0.92) !important;
+  border: 2.5px solid #050507 !important;
+  box-shadow: 2px 3px 0 #050507, inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+}
+
+.hp-orb {
+  border: 3.5px solid #050507 !important;
+  box-shadow: 0 0 0 2px #f4f7f5, 3px 4px 0 #050507 !important;
+}
+
+.lvl-badge {
+  border: 2px solid #050507 !important;
+  box-shadow: 2px 2px 0 #050507 !important;
+}
+
+.card, .choice-card {
+  border: 3px solid #050507 !important;
+  box-shadow: 0 0 0 3px #f4f7f5, 5px 6px 0 #050507 !important;
+}
+
+.choice-card:hover, .choice-card:active {
+  box-shadow: 0 0 0 4px #ffffff, 0 0 22px rgba(158, 255, 102, 0.5), 6px 7px 0 #050507 !important;
 }
