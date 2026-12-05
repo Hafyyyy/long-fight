@@ -52,6 +52,7 @@ html, body {
   width: 100%;
   height: 100%;
   touch-action: none;
+  filter: contrast(1.12) saturate(1.25);
 }
 
 #fx-canvas {

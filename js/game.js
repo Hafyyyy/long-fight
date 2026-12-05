@@ -96,63 +96,55 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  // Shroom & Gloom Biomes (1: Acid-Moss & Terracotta [Ref 2], 2: Violet & Ochre [Ref 1], 3: Deep Indigo & Cyan [Ref 3], 4: Crimson Boss)
+  // Shroom & Gloom Unlit Vivid Biomes (crisp hand-drawn colors, ZERO muddy PBR sepia!)
   const BIOMES = {
     1: {
-      bg: 0x240b08,
-      fog: 0x33100b,
-      fogDensity: 0.030,
-      floorTint: 0x5c8a36,
-      wallTint: 0x994a2b,
-      propTint: 0x76a844,
-      hemiSky: 0xffe8b0,
-      hemiGround: 0x2b120e,
-      hemiInt: 0.62,
-      playerLight: 0xffd27a,
-      torchColors: [0xa6ff4d, 0xff7b36, 0x8cff52, 0xff5e2b],
-      mobGlow: 0x9eff52,
+      // Ref Screenshot 2: Juicy Emerald-Lime Moss Floor + Vivid Terracotta-Red Walls + Acid-Lime Mushrooms!
+      bg: 0x2a080d,
+      fog: 0x3b0c12,
+      fogDensity: 0.026,
+      floorTint: 0x62b846,
+      wallTint: 0xd95632,
+      propTint: 0x8be046,
+      mobGlow: 0x7dff33,
+      accentA: 0x8cff33,
+      accentB: 0xff6b2b,
     },
     2: {
-      bg: 0x160c24,
-      fog: 0x221238,
-      fogDensity: 0.030,
-      floorTint: 0x85644d,
-      wallTint: 0x62487a,
-      propTint: 0x8d6aa8,
-      hemiSky: 0xffd98a,
-      hemiGround: 0x221236,
-      hemiInt: 0.60,
-      playerLight: 0xffd25a,
-      torchColors: [0xffc83d, 0xb878f5, 0xffa83d, 0x9a52e8],
-      mobGlow: 0xffdb5c,
+      // Ref Screenshot 3: Electric Cobalt-Indigo Cavern + Neon Cyan Glow!
+      bg: 0x09103a,
+      fog: 0x0e1a54,
+      fogDensity: 0.026,
+      floorTint: 0x3366d6,
+      wallTint: 0x2c4ec4,
+      propTint: 0x38d9ff,
+      mobGlow: 0x38fff0,
+      accentA: 0x00f5ff,
+      accentB: 0x6366f1,
     },
     3: {
-      bg: 0x080f2b,
-      fog: 0x0d1842,
-      fogDensity: 0.032,
-      floorTint: 0x234c96,
-      wallTint: 0x213b82,
-      propTint: 0x2a82c9,
-      hemiSky: 0x6ee7ff,
-      hemiGround: 0x101a4a,
-      hemiInt: 0.58,
-      playerLight: 0x45f2e6,
-      torchColors: [0x00e5ff, 0x3b82f6, 0x22d3ee, 0x6366f1],
-      mobGlow: 0x52ffdb,
+      // Ref Screenshot 1: Rich Violet Shadows + Warm Ochre Stone + Golden Glow!
+      bg: 0x1b0b2e,
+      fog: 0x2a1247,
+      fogDensity: 0.026,
+      floorTint: 0xb07c54,
+      wallTint: 0x8a52a8,
+      propTint: 0xc07be0,
+      mobGlow: 0xffe042,
+      accentA: 0xffd02b,
+      accentB: 0xc084fc,
     },
     4: {
-      bg: 0x1e0618,
-      fog: 0x2e0924,
-      fogDensity: 0.030,
-      floorTint: 0x7a2e60,
-      wallTint: 0x942454,
-      propTint: 0xd152b8,
-      hemiSky: 0xffa8e2,
-      hemiGround: 0x29081e,
-      hemiInt: 0.60,
-      playerLight: 0xff70c8,
-      torchColors: [0xff3d88, 0xd946ef, 0xff6b2b, 0xf472b6],
-      mobGlow: 0xff70c8,
+      // Boss: Vivid Crimson-Magenta Mycelium Heart!
+      bg: 0x26061c,
+      fog: 0x3d0a2e,
+      fogDensity: 0.025,
+      floorTint: 0xb5387c,
+      wallTint: 0xd62968,
+      propTint: 0xff66cc,
+      mobGlow: 0xff52b8,
+      accentA: 0xff3d94,
+      accentB: 0xd946ef,
     },
   };
 
@@ -167,40 +159,17 @@
   camera.position.set(0, BASE_CAM_Y, BASE_CAM_Z);
   camera.lookAt(0, 0, LOOK_Z);
 
-  // Balanced lighting so black marker lines stay PURE BLACK and sprite colors stay RICH (never bleached white!)
-  const hemiLight = new THREE.HemisphereLight(BIOMES[1].hemiSky, BIOMES[1].hemiGround, BIOMES[1].hemiInt);
+  // Clean neutral lighting for 3D pickups/gems (2D art uses pure crisp MeshBasicMaterial!)
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x333344, 0.9);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xfff2dc, 0.42);
-  dirLight.position.set(3.5, 16, 9);
-  dirLight.castShadow = true;
-  dirLight.shadow.mapSize.width = 1024;
-  dirLight.shadow.mapSize.height = 1024;
-  dirLight.shadow.camera.near = 2;
-  dirLight.shadow.camera.far = 42;
-  dirLight.shadow.camera.left = -7;
-  dirLight.shadow.camera.right = 7;
-  dirLight.shadow.camera.top = 22;
-  dirLight.shadow.camera.bottom = -12;
-  dirLight.shadow.bias = -0.0008;
-  scene.add(dirLight);
-
-  // Hero's warm lantern light
-  const playerLight = new THREE.PointLight(BIOMES[1].playerLight, 1.35, 14, 1.6);
+  const playerLight = new THREE.PointLight(0xffffff, 0.6, 12, 1.5);
   playerLight.position.set(0, 2.8, 6.4);
   scene.add(playerLight);
 
-  // 4 Moving saturated biome accent lights along the corridor
   const torchLights = [];
-  for (let i = 0; i < 4; i++) {
-    const col = BIOMES[1].torchColors[i % 4];
-    const tl = new THREE.PointLight(col, 1.45, 12, 1.7);
-    tl.position.set(i % 2 === 0 ? -3.6 : 3.6, 3.1, -16 + i * 8);
-    scene.add(tl);
-    torchLights.push(tl);
-  }
 
-  // Hand-drawn Inked Mine Textures (bright monochrome ink tinted vividly by each Biome!)
+  // Hand-drawn Inked Mine Textures (bright crisp ink tinted vividly by each Biome!)
   const texLoader = new THREE.TextureLoader();
   const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
@@ -222,38 +191,30 @@
   propShroomTex.encoding = THREE.sRGBEncoding;
   propShroomTex.anisotropy = maxAniso;
 
-  const floorMat = new THREE.MeshStandardMaterial({
+  // Unlit crisp MeshBasicMaterial for floor, walls, and layered 2D mushrooms — 100% punchy color, zero sepia mud!
+  const floorMat = new THREE.MeshBasicMaterial({
     map: floorTex,
     color: new THREE.Color(BIOMES[1].floorTint),
-    roughness: 0.92,
-    metalness: 0.02,
   });
 
   const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(WALL_X * 2 + 1.4, 56), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.position.set(0, 0, -8);
-  floorMesh.receiveShadow = true;
   scene.add(floorMesh);
 
-  // Corridor Walls & Layered 2D Mushroom Cutout Diorama Props
-  const stoneMat = new THREE.MeshStandardMaterial({
+  const stoneMat = new THREE.MeshBasicMaterial({
     map: wallTex,
     color: new THREE.Color(BIOMES[1].wallTint),
-    roughness: 0.92,
-    metalness: 0.02,
   });
-  const propMat = new THREE.MeshStandardMaterial({
+  const propMat = new THREE.MeshBasicMaterial({
     map: propShroomTex,
     color: new THREE.Color(BIOMES[1].propTint),
     alphaTest: 0.42,
     side: THREE.DoubleSide,
-    roughness: 0.85,
-    metalness: 0.02,
   });
-  const timberMat = new THREE.MeshStandardMaterial({ color: 0x1a1524, roughness: 0.94, metalness: 0.05 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0x182b3a, roughness: 0.8, metalness: 0.1 });
-  const sporeTealMat = new THREE.MeshBasicMaterial({ color: 0x52fff0 });
-  const sporeAmberMat = new THREE.MeshBasicMaterial({ color: 0xb4ff5c });
+  const trimMat = new THREE.MeshBasicMaterial({ color: 0x0d0b10 });
+  const sporeTealMat = new THREE.MeshBasicMaterial({ color: BIOMES[1].accentA, fog: false });
+  const sporeAmberMat = new THREE.MeshBasicMaterial({ color: BIOMES[1].accentB, fog: false });
 
   function applyBiome(roomIndex) {
     const b = BIOMES[roomIndex] || BIOMES[1];
@@ -263,15 +224,8 @@
     floorMat.color.setHex(b.floorTint);
     stoneMat.color.setHex(b.wallTint);
     propMat.color.setHex(b.propTint);
-    hemiLight.color.setHex(b.hemiSky);
-    hemiLight.groundColor.setHex(b.hemiGround);
-    hemiLight.intensity = b.hemiInt;
-    playerLight.color.setHex(b.playerLight);
-    for (let i = 0; i < torchLights.length; i++) {
-      torchLights[i].color.setHex(b.torchColors[i % b.torchColors.length]);
-    }
-    sporeTealMat.color.setHex(b.torchColors[0]);
-    sporeAmberMat.color.setHex(b.torchColors[1]);
+    sporeTealMat.color.setHex(b.accentA);
+    sporeAmberMat.color.setHex(b.accentB);
   }
 
   const SEG_LEN = 6.5;
@@ -438,42 +392,32 @@
     const planeGeo = new THREE.PlaneGeometry(width, height);
     planeGeo.translate(0, height * 0.5, 0);
 
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshBasicMaterial({
       map: tex,
+      color: new THREE.Color(0xffffff),
       alphaTest: 0.42,
       side: THREE.DoubleSide,
-      roughness: 0.92,
-      metalness: 0.0,
-      emissiveMap: tex,
-      emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.14,
     });
 
     const card = new THREE.Mesh(planeGeo, mat);
     card.rotation.x = tiltX;
-    card.castShadow = true;
-    card.receiveShadow = true;
-    card.customDepthMaterial = new THREE.MeshDepthMaterial({
-      depthPacking: THREE.RGBADepthPacking,
-      map: tex,
-      alphaTest: 0.42,
-    });
     g.add(card);
 
-    // Soft additive Shroom & Gloom glow pool on the floor around the mob (like Screenshot 2!)
+    // Bright additive Shroom & Gloom glow pool on the floor around the mob (like Screenshot 2!)
     if (glowHex) {
       const glowMat = new THREE.MeshBasicMaterial({
         map: softGlowTex,
         color: glowHex,
         transparent: true,
-        opacity: 0.58,
+        opacity: 0.72,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        fog: false,
       });
       const glowDisc = new THREE.Mesh(glowPlaneGeo, glowMat);
       glowDisc.rotation.x = -Math.PI / 2;
       glowDisc.position.y = 0.03;
-      glowDisc.scale.set(shadowScale * 2.8, shadowScale * 2.2, 1);
+      glowDisc.scale.set(shadowScale * 3.1, shadowScale * 2.4, 1);
       g.add(glowDisc);
       g.userData.glowDisc = glowDisc;
     }
@@ -540,18 +484,18 @@
   }
 
   function setGroupFlash(group, mode) {
-    // mode: 'normal' | 'hit' | 'slow' — tint emissive on cardboard cutout cleanly!
+    // mode: 'normal' | 'hit' | 'slow' — crisp unlit color tint!
     if (!group || !group.userData || !group.userData.cardMat) return;
     const mat = group.userData.cardMat;
     if (mode === 'hit') {
-      mat.emissive.setHex(0xffffff);
-      mat.emissiveIntensity = 1.25;
+      mat.color.setHex(0xffd0d0);
+      mat.fog = false;
     } else if (mode === 'slow') {
-      mat.emissive.setHex(0x38bdf8);
-      mat.emissiveIntensity = 0.82;
+      mat.color.setHex(0x6ee7ff);
+      mat.fog = true;
     } else {
-      mat.emissive.setHex(0xffffff);
-      mat.emissiveIntensity = 0.14;
+      mat.color.setHex(0xffffff);
+      mat.fog = true;
     }
   }
 
@@ -2872,12 +2816,76 @@
         const def = getWeaponDef(wSlot.id);
         const fired = fireWeapon(wSlot);
         if (fired) {
-          const lvlSpd = wSlot.id === 'ricochet' ? Math.max(0.7, 1 - (wSlot.level - 1) * 0.06) : 1;
+          const lvlSpd = wSlot.id === 'ricochet' ? Math.max(0.76, 1 - (wSlot.level - 1) * 0.05) : 1;
           wSlot.cd = def.cooldown * lvlSpd;
         } else {
           wSlot.cd = 0.15;
         }
       }
+    }
+
+    // Delayed Double-Tap shots (Shotgun lvl>=2, Shatter Blast lvl>=2, Plasma Ricochet lvl>=3)
+    for (let i = delayedShots.length - 1; i >= 0; i--) {
+      delayedShots[i].delay -= dt;
+      if (delayedShots[i].delay <= 0) {
+        const ds = delayedShots.splice(i, 1)[0];
+        if (player.weapons.includes(ds.wSlot)) {
+          fireWeapon(ds.wSlot, true);
+        }
+      }
+    }
+
+    // Orbital Saw Blade (Saw lvl 5 or Volt Saw lvl 5)
+    const orbSlot = player.weapons.find((w) => (w.id === 'volt_saw' && w.level >= 5) || (w.id === 'saw' && w.level >= 5));
+    if (orbSlot) {
+      const wantVolt = orbSlot.id === 'volt_saw';
+      if (!orbitalSaw.mesh || orbitalSaw.isVolt !== wantVolt) {
+        removeMesh(orbitalSaw.mesh);
+        const g = new THREE.Group();
+        const disk = new THREE.Mesh(sawGeo, new THREE.MeshBasicMaterial({ color: wantVolt ? 0xd8b4fe : 0xe2e8f0, fog: false }));
+        g.add(disk);
+        const tMat = new THREE.MeshBasicMaterial({ color: wantVolt ? 0xa855f7 : 0x94a3b8, fog: false });
+        for (let t = 0; t < 3; t++) {
+          const tooth = new THREE.Mesh(sawToothGeo, tMat);
+          tooth.rotation.y = (Math.PI / 3) * t;
+          g.add(tooth);
+        }
+        g.scale.setScalar(0.95);
+        dynamicGroup.add(g);
+        orbitalSaw.mesh = g;
+        orbitalSaw.isVolt = wantVolt;
+      }
+      orbitalSaw.angle += dt * 4.8;
+      const ox = player.x + Math.cos(orbitalSaw.angle) * 1.65;
+      const oz = player.z + Math.sin(orbitalSaw.angle) * 1.65;
+      orbitalSaw.mesh.position.set(ox, 0.72, oz);
+      orbitalSaw.mesh.rotation.y += dt * 20;
+
+      for (const [enemyRef, tLeft] of orbitalSaw.hitTimers.entries()) {
+        if (tLeft - dt <= 0) orbitalSaw.hitTimers.delete(enemyRef);
+        else orbitalSaw.hitTimers.set(enemyRef, tLeft - dt);
+      }
+
+      const def = getWeaponDef(orbSlot.id);
+      const orbDmg = def.damage * (1 + (orbSlot.level - 1) * 0.14) * player.dmgMult * 0.75;
+      for (const e of enemies) {
+        if (e.hp <= 0 || orbitalSaw.hitTimers.has(e)) continue;
+        if (dist2D(ox, oz, e.x, e.z) < 0.55 + e.radius) {
+          orbitalSaw.hitTimers.set(e, 0.34);
+          const critBonus = e.brittleTimer > 0 ? 0.25 : 0;
+          const isCrit = Math.random() < Math.min(0.95, player.critChance + critBonus);
+          damageEnemy(e, orbDmg * (isCrit ? player.critMult : 1), isCrit, 0, -2.5, wantVolt ? '#c084fc' : '#e2e8f0', {
+            bleedPct: 0.032,
+            shock: wantVolt,
+          });
+          if (wantVolt) {
+            triggerChainLightning(e.x, e.z, null, orbDmg * 0.6, 2, 3.8, '#c084fc', { shock: true });
+          }
+        }
+      }
+    } else if (orbitalSaw.mesh) {
+      removeMesh(orbitalSaw.mesh);
+      orbitalSaw.mesh = null;
     }
 
     updateSpawner(dt);
@@ -2901,36 +2909,91 @@
       }
     }
 
-    // Update Player Bullets (3D Wall Ricochets!)
+    // Update Player Bullets (3D Wall Ricochets & Level Modifiers!)
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
-      b.x += b.vx * dt;
-      b.z += b.vz * dt;
+
+      // Meatgrinder (Saw / Volt Saw lvl>=4): slow down & grind inside Tank, Elite, or Boss!
+      let speedFactor = 1.0;
+      if (b.meatgrinder) {
+        let grindingHeavy = false;
+        for (const e of enemies) {
+          if (e.hp > 0 && (e.isBoss || e.isElite || e.id === 'tank') && dist2D(b.x, b.z, e.x, e.z) < b.radius + e.radius + 0.15) {
+            grindingHeavy = true;
+            break;
+          }
+        }
+        if (grindingHeavy) {
+          speedFactor = 0.24;
+          b.grindTimer = (b.grindTimer || 0) - dt;
+          if (b.grindTimer <= 0) {
+            b.grindTimer = 0.22;
+            b.hitIds.clear();
+          }
+        }
+      }
+
+      // Boomerang (Saw / Volt Saw lvl>=2): return back to hero on second half of life!
+      if (b.boomerang && !b.returning && b.life < b.maxLife * 0.48) {
+        b.returning = true;
+        b.hitIds.clear();
+      }
+      if (b.returning) {
+        const dx = player.x - b.x;
+        const dz = player.z - b.z;
+        const d = Math.hypot(dx, dz) || 1;
+        const sm = Math.max(11.5, Math.hypot(b.vx, b.vz));
+        b.vx = (dx / d) * sm;
+        b.vz = (dz / d) * sm;
+        if (d < 0.85) {
+          removeMesh(b.mesh);
+          bullets.splice(i, 1);
+          continue;
+        }
+      }
+
+      b.x += b.vx * speedFactor * dt;
+      b.z += b.vz * speedFactor * dt;
       b.life -= dt;
 
-      if (b.isSaw) b.mesh.rotation.y += dt * 18;
+      if (b.isSaw) b.mesh.rotation.y += dt * (speedFactor < 0.5 ? 32 : 18);
       else b.mesh.rotation.y = Math.atan2(b.vx, b.vz);
       b.mesh.position.set(b.x, 0.72, b.z);
+
+      // Ice Trail (Frost / Shatter Blast lvl>=4)
+      if (b.iceTrail) {
+        b.iceTrailTimer -= dt;
+        if (b.iceTrailTimer <= 0) {
+          b.iceTrailTimer = 0.14;
+          spawnIcePatch(b.x, b.z, b.damage * 0.35, 2.5);
+        }
+      }
 
       if (b.shockAuraRadius > 0) {
         b.shockTimer -= dt;
         if (b.shockTimer <= 0) {
-          b.shockTimer = 0.18;
-          triggerChainLightning(b.x, b.z, null, b.shockDamage, 2, b.shockAuraRadius, '#c084fc');
+          b.shockTimer = b.weaponLevel >= 3 ? 0.13 : 0.18;
+          triggerChainLightning(b.x, b.z, null, b.shockDamage, 2, b.shockAuraRadius, '#c084fc', {
+            shock: b.shockOnHit,
+            spawnOrb: false,
+          });
         }
       }
 
       // Corridor 3D wall bounce!
       let bounced = false;
+      let sideWallBounce = false;
       if (b.x - b.radius < -WALL_X) {
         b.x = -WALL_X + b.radius;
         b.vx = Math.abs(b.vx);
         bounced = true;
+        sideWallBounce = true;
         spawnWallFlash('L', b.z, b.color);
       } else if (b.x + b.radius > WALL_X) {
         b.x = WALL_X - b.radius;
         b.vx = -Math.abs(b.vx);
         bounced = true;
+        sideWallBounce = true;
         spawnWallFlash('R', b.z, b.color);
       } else if (b.z < TOP_BOUNCE_Z && b.vz < 0 && b.bounces > 0) {
         b.z = TOP_BOUNCE_Z;
@@ -2944,11 +3007,86 @@
           b.hitIds.clear();
           AudioFX.bounce();
           spawnParticles3D(b.x, 0.7, b.z, 4, new THREE.Color(b.color).getHex(), 4.5);
-          if (b.isStormPinball) {
-            triggerChainLightning(b.x, b.z, null, b.chainDamage, 2, b.chainRange, '#d8b4fe');
+
+          // Kinetic Wall Bounce (Ricochet / Storm Pinball / Plasma Ricochet lvl>=2)
+          if (b.kineticWall && (b.kineticStacks || 0) < 5) {
+            b.kineticStacks = (b.kineticStacks || 0) + 1;
+            const dmgBoost = b.weaponId === 'ricochet' ? 1.25 : 1.20;
+            b.damage *= dmgBoost;
+            b.vx *= 1.15;
+            b.vz *= 1.15;
+            b.scaleMult = Math.min(1.6, (b.scaleMult || 1) * 1.08);
+            b.mesh.scale.setScalar(b.scaleMult);
           }
+
+          // Wall Split (Ricochet lvl>=3): split into 2 mini-balls on first wall bounce!
+          if (b.splitOnFirstWall && sideWallBounce) {
+            b.splitOnFirstWall = false;
+            const baseAng = Math.atan2(b.vz, b.vx);
+            const sm = Math.hypot(b.vx, b.vz);
+            [-0.24, 0.24].forEach((off) => {
+              spawnBulletMesh({
+                weaponId: 'ricochet',
+                x: b.x,
+                z: b.z,
+                vx: Math.cos(baseAng + off) * sm,
+                vz: Math.sin(baseAng + off) * sm,
+                radius: b.radius * 0.72,
+                scaleMult: 0.72,
+                damage: b.damage * 0.55,
+                color: b.color,
+                bounces: 2,
+                pierce: 0,
+                knockback: b.knockback * 0.6,
+                homingBounce: b.homingBounce,
+                life: 1.5,
+                maxLife: 1.5,
+                hitIds: new Set(),
+              });
+            });
+          }
+
+          // Shotgun Wall Shrapnel (Shotgun lvl 5): bounce into 2 shrapnel darts toward corridor center!
+          if (b.shrapnelWall && sideWallBounce) {
+            b.shrapnelWall = false;
+            const baseAng = Math.atan2(b.vz, b.vx);
+            const sm = Math.hypot(b.vx, b.vz) * 1.05;
+            [-0.22, 0.22].forEach((off) => {
+              spawnBulletMesh({
+                weaponId: 'shotgun',
+                x: b.x,
+                z: b.z,
+                vx: Math.cos(baseAng + off) * sm,
+                vz: Math.sin(baseAng + off) * sm,
+                radius: b.radius * 0.85,
+                scaleMult: 0.85,
+                damage: b.damage * 0.75,
+                color: '#fb923c',
+                bounces: 0,
+                pierce: 0,
+                knockback: b.knockback * 0.7,
+                burnDps: b.burnDps,
+                pointBlankBonus: b.pointBlankBonus,
+                life: 0.52,
+                maxLife: 0.52,
+                hitIds: new Set(),
+              });
+            });
+          }
+
+          if (b.isStormPinball) {
+            triggerChainLightning(b.x, b.z, null, b.chainDamage, 2 + (b.stormExtraChain || 0), b.chainRange, '#d8b4fe', {
+              shock: true,
+              repeatSingle: b.stormRepeatSingle || 0,
+              critStun: !!b.stormCritStun,
+            });
+          }
+        } else if (b.boomerang && !b.returning) {
+          b.returning = true;
+          b.hitIds.clear();
         } else {
           if (b.explodeOnEnd) explodePlasmaBullet(b);
+          if (b.stormOrbOnEnd) spawnLightningOrb(b.x, b.z, b.chainDamage * 0.9, 2.0);
           removeMesh(b.mesh);
           bullets.splice(i, 1);
           continue;
@@ -2973,6 +3111,7 @@
       }
       if (consumed) {
         if (b.explodeOnEnd) explodePlasmaBullet(b);
+        if (b.stormOrbOnEnd) spawnLightningOrb(b.x, b.z, b.chainDamage * 0.9, 2.0);
         removeMesh(b.mesh);
         bullets.splice(i, 1);
         continue;
@@ -2983,34 +3122,87 @@
         if (e.hp <= 0 || b.hitIds.has(e)) continue;
         if (dist2D(b.x, b.z, e.x, e.z) < b.radius + e.radius) {
           b.hitIds.add(e);
-          const isCrit = Math.random() < player.critChance;
-          const dmg = b.damage * (isCrit ? player.critMult : 1);
+          b.enemiesHit = (b.enemiesHit || 0) + 1;
+
+          const critBonus = e.brittleTimer > 0 ? 0.25 : 0;
+          const isCrit = Math.random() < Math.min(0.95, player.critChance + critBonus);
+          const isPointBlank = b.pointBlankBonus > 0 && e.z > -1.0;
+          const pbMult = isPointBlank ? 1 + b.pointBlankBonus : 1;
+          const kbMult = isPointBlank ? 2.0 : 1.0;
+          const dmg = b.damage * pbMult * (isCrit ? player.critMult : 1);
           const spd = Math.hypot(b.vx, b.vz) || 1;
+
           damageEnemy(
             e,
             dmg,
             isCrit,
-            (b.vx / spd) * b.knockback,
-            (b.vz / spd) * b.knockback - 1.1, // Push enemies BACK up the corridor!
-            b.slow ? '#7dd3fc' : null,
-            { slow: b.slow, slowDuration: b.slowDuration, shatterOnKill: b.shatterOnKill }
+            (b.vx / spd) * b.knockback * kbMult,
+            (b.vz / spd) * b.knockback * kbMult - 0.45,
+            b.slow ? '#7dd3fc' : (isPointBlank ? '#ff9248' : null),
+            {
+              slow: b.slow,
+              slowDuration: b.slowDuration,
+              shatterOnKill: b.shatterOnKill,
+              shatterCount: b.shatterCount,
+              shock: !!b.shockOnHit,
+              brittle: !!b.brittle,
+              burnDps: b.burnDps || 0,
+              bleedPct: b.bleedPct || 0,
+            }
           );
 
+          // Frost Nova (Frost lvl>=3, Shatter Blast lvl>=3)
+          if (b.frostNova) {
+            b.frostNova = false;
+            triggerFrostNova(e.x, e.z, b.damage * 0.9);
+          }
+
+          // Volt Saw lvl>=4 spawns lightning orb on heavy contact once
+          if (b.weaponId === 'volt_saw' && b.weaponLevel >= 4 && !b.orbSpawned && (e.isBoss || e.isElite || e.id === 'tank')) {
+            b.orbSpawned = true;
+            spawnLightningOrb(e.x, e.z, b.shockDamage * 0.95, 2.0);
+          }
+
           if (b.isStormPinball) {
-            triggerChainLightning(e.x, e.z, null, b.chainDamage, 2, b.chainRange, '#c084fc');
+            triggerChainLightning(e.x, e.z, null, b.chainDamage, 2 + (b.stormExtraChain || 0), b.chainRange, '#c084fc', {
+              shock: true,
+              repeatSingle: b.stormRepeatSingle || 0,
+              critStun: !!b.stormCritStun,
+            });
           }
 
           if (b.pierce > 0) {
             b.pierce--;
           } else if (b.bounces > 0 && (b.weaponId === 'ricochet' || b.isStormPinball)) {
-            // BALL x PIT enemy pinball bounce!
+            // BALL x PIT enemy pinball bounce (Smart Homing at lvl>=4!)
             b.bounces--;
-            const nx = b.x - e.x;
-            const nz = b.z - e.z;
-            const nLen = Math.hypot(nx, nz) || 1;
             const sm = Math.hypot(b.vx, b.vz);
-            b.vx = (nx / nLen) * sm;
-            b.vz = (nz / nLen) * sm;
+            let aimed = false;
+            if (b.homingBounce) {
+              let bestNext = null;
+              let bestD = 10.5;
+              for (const other of enemies) {
+                if (other === e || other.hp <= 0) continue;
+                const d = dist2D(b.x, b.z, other.x, other.z);
+                if (d < bestD) {
+                  bestD = d;
+                  bestNext = other;
+                }
+              }
+              if (bestNext) {
+                const ang = Math.atan2(bestNext.z - b.z, bestNext.x - b.x);
+                b.vx = Math.cos(ang) * sm;
+                b.vz = Math.sin(ang) * sm;
+                aimed = true;
+              }
+            }
+            if (!aimed) {
+              const nx = b.x - e.x;
+              const nz = b.z - e.z;
+              const nLen = Math.hypot(nx, nz) || 1;
+              b.vx = (nx / nLen) * sm;
+              b.vz = (nz / nLen) * sm;
+            }
             AudioFX.bounce();
           } else {
             consumed = true;
@@ -3021,8 +3213,63 @@
 
       if (consumed || b.life <= 0 || b.z < -25 || b.z > 12) {
         if (b.explodeOnEnd && (consumed || b.life <= 0)) explodePlasmaBullet(b);
+        if (b.stormOrbOnEnd && (consumed || b.life <= 0)) spawnLightningOrb(b.x, b.z, b.chainDamage * 0.9, 2.0);
+        // Frost Shard Burst (Frost lvl 5): if pierced 2+ enemies, burst into 4 ice needles!
+        if (b.frostShardBurst && (b.enemiesHit || 0) >= 2) {
+          for (let k = 0; k < 4; k++) {
+            const ang = (Math.PI * 2 * k) / 4 + Math.PI / 4;
+            spawnBulletMesh({
+              weaponId: 'frost',
+              x: b.x,
+              z: b.z,
+              vx: Math.cos(ang) * 15,
+              vz: Math.sin(ang) * 15,
+              radius: 0.2,
+              scaleMult: 0.78,
+              damage: b.damage * 0.65,
+              color: '#7dd3fc',
+              bounces: 0,
+              pierce: 1,
+              knockback: 2.0,
+              slow: 0.4,
+              slowDuration: 1.8,
+              brittle: true,
+              life: 0.45,
+              maxLife: 0.45,
+              hitIds: new Set(),
+            });
+          }
+        }
         removeMesh(b.mesh);
         bullets.splice(i, 1);
+      }
+    }
+
+    // Update Persistent Hazards (Static Lightning Orbs & Ice Trail Patches)
+    for (let i = hazards.length - 1; i >= 0; i--) {
+      const h = hazards[i];
+      h.life -= dt;
+      h.tick -= dt;
+      if (h.type === 'lightning_orb') {
+        h.mesh.rotation.y += dt * 6;
+        if (h.tick <= 0) {
+          h.tick = 0.42;
+          triggerChainLightning(h.x, h.z, null, h.damage, 2, h.radius, '#fde047', { shock: true });
+        }
+      } else if (h.type === 'ice_patch') {
+        if (h.mat) h.mat.opacity = clamp((h.life / h.maxLife) * 0.48, 0, 0.48);
+        if (h.tick <= 0) {
+          h.tick = 0.45;
+          for (const e of enemies) {
+            if (e.hp > 0 && dist2D(h.x, h.z, e.x, e.z) <= h.radius + e.radius) {
+              damageEnemy(e, h.damage, false, 0, 0, '#7dd3fc', { slow: 0.45, slowDuration: 0.9, brittle: true, isDot: true });
+            }
+          }
+        }
+      }
+      if (h.life <= 0) {
+        removeMesh(h.mesh);
+        hazards.splice(i, 1);
       }
     }
 
@@ -3068,6 +3315,7 @@
       if (e.hp <= 0) {
         removeMesh(e.mesh);
         removeMesh(e.telegraphMesh);
+        removeMesh(e.shieldMesh);
         enemies.splice(i, 1);
         continue;
       }
@@ -3084,6 +3332,35 @@
           if (e.hitFlash <= 0) setGroupFlash(e.mesh, 'normal');
         }
       }
+      if (e.shockTimer > 0) e.shockTimer = Math.max(0, e.shockTimer - dt);
+      if (e.brittleTimer > 0) e.brittleTimer = Math.max(0, e.brittleTimer - dt);
+      if (e.stunImmune > 0) e.stunImmune = Math.max(0, e.stunImmune - dt);
+
+      // Burn DoT (Shotgun lvl>=3 / Plasma Ricochet lvl>=2)
+      if (e.burnTimer > 0) {
+        e.burnTimer -= dt;
+        e.burnTick -= dt;
+        if (e.burnTick <= 0) {
+          e.burnTick = 0.4;
+          damageEnemy(e, e.burnDps * 0.4, false, 0, 0, '#fb923c', { isDot: true });
+          if (e.hp <= 0) continue;
+        }
+        if (e.burnTimer <= 0) e.burnDps = 0;
+      }
+
+      // Bleed % Max HP DoT (Saw lvl>=3 / Volt Saw lvl>=3)
+      if (e.bleedTimer > 0) {
+        e.bleedTimer -= dt;
+        e.bleedTick -= dt;
+        if (e.bleedTick <= 0) {
+          e.bleedTick = 0.5;
+          const pctRate = e.isBoss ? Math.min(0.016, e.bleedPct * 0.5) : e.bleedPct;
+          const bleedDmg = Math.max(4, e.maxHp * pctRate * 0.5);
+          damageEnemy(e, bleedDmg, false, 0, 0, '#f43f5e', { isDot: true });
+          if (e.hp <= 0) continue;
+        }
+        if (e.bleedTimer <= 0) e.bleedPct = 0;
+      }
 
       // Knockback velocity decay
       e.x += e.vx * dt;
@@ -3091,7 +3368,10 @@
       e.vx *= Math.pow(0.01, dt);
       e.vz *= Math.pow(0.01, dt);
 
-      const moveMult = e.slowFactor;
+      const isStunned = e.stunTimer > 0;
+      if (isStunned) e.stunTimer = Math.max(0, e.stunTimer - dt);
+
+      const moveMult = isStunned ? 0 : (e.slowFactor * (room.mod.enemySpeedMult || 1.0));
       e.hopPhase += dt * (e.id === 'swarm' ? 11 : 6.5) * moveMult;
 
       if (e.isBoss) {
@@ -3169,7 +3449,8 @@
         const baseTilt = e.mesh.userData.baseTiltX || -0.26;
         e.mesh.userData.cardMesh.rotation.x = baseTilt - e.squash * 0.45;
       }
-      e.mesh.scale.set(1 + e.squash * 0.32, 1 - e.squash * 0.22, 1);
+      const bs = e.baseScale || 1.0;
+      e.mesh.scale.set((1 + e.squash * 0.32) * bs, (1 - e.squash * 0.22) * bs, bs);
 
       // Contact with player OR corridor breach
       if (dist2D(e.x, e.z, player.x, player.z) < e.radius + player.radius - 0.08) {
@@ -3214,7 +3495,7 @@
       gateSpawnTimer -= dt;
       if (gateSpawnTimer <= 0 && upgradeGates.length === 0) {
         spawnUpgradeGatePair();
-        gateSpawnTimer = 10.5;
+        gateSpawnTimer = 13.5;
       }
     }
 
@@ -3409,17 +3690,36 @@
       fxCtx.restore();
     }
 
-    // Mini HP Bars above wounded 3D enemies
+    // Mini HP Bars & Status Badges above 3D enemies
     for (const e of enemies) {
-      if (e.isBoss || e.hp >= e.maxHp || e.hp <= 0) continue;
-      const p = projectToScreen(e.x, e.id === 'tank' ? 1.85 : 1.3, e.z);
+      if (e.hp <= 0) continue;
+      const showBar = !e.isBoss && (e.hp < e.maxHp || e.isElite);
+      let statusStr = '';
+      if (e.shockTimer > 0) statusStr += '⚡';
+      if (e.burnTimer > 0) statusStr += '🔥';
+      if (e.bleedTimer > 0) statusStr += '🩸';
+      if (e.stunTimer > 0) statusStr += '❄️';
+
+      if (!showBar && !statusStr) continue;
+      const yOff = e.isBoss ? 3.8 : (e.id === 'tank' ? 1.95 : 1.4) * (e.baseScale || 1);
+      const p = projectToScreen(e.x, yOff, e.z);
       if (!p.visible) continue;
-      const bw = 34 * dpr;
-      const bh = 4 * dpr;
-      fxCtx.fillStyle = 'rgba(0,0,0,0.75)';
-      fxCtx.fillRect(p.x - bw / 2, p.y, bw, bh);
-      fxCtx.fillStyle = '#ff4d6d';
-      fxCtx.fillRect(p.x - bw / 2, p.y, bw * clamp(e.hp / e.maxHp, 0, 1), bh);
+
+      if (showBar) {
+        const bw = (e.isElite ? 44 : 34) * dpr;
+        const bh = (e.isElite ? 5 : 4) * dpr;
+        fxCtx.fillStyle = 'rgba(0,0,0,0.78)';
+        fxCtx.fillRect(p.x - bw / 2, p.y, bw, bh);
+        fxCtx.fillStyle = e.isElite ? '#facc15' : '#ff4d6d';
+        fxCtx.fillRect(p.x - bw / 2, p.y, bw * clamp(e.hp / e.maxHp, 0, 1), bh);
+      }
+      if (statusStr) {
+        fxCtx.save();
+        fxCtx.font = `${Math.round(12 * dpr)}px sans-serif`;
+        fxCtx.textAlign = 'center';
+        fxCtx.fillText(statusStr, p.x, p.y - 4 * dpr);
+        fxCtx.restore();
+      }
     }
 
     // Big Crisp Floating Damage Numbers
