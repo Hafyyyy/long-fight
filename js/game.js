@@ -96,55 +96,55 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  // Shroom & Gloom Unlit Vivid Biomes (crisp hand-drawn colors, ZERO muddy PBR sepia!)
+  // Shroom & Gloom Bright, Juicy Unlit Biomes (clean light floor base + luminous colored mist — ZERO gloomy black mud!)
   const BIOMES = {
     1: {
-      // Ref Screenshot 2: Juicy Emerald-Lime Moss Floor + Vivid Terracotta-Red Walls + Acid-Lime Mushrooms!
-      bg: 0x2a080d,
-      fog: 0x3b0c12,
-      fogDensity: 0.026,
-      floorTint: 0x62b846,
-      wallTint: 0xd95632,
-      propTint: 0x8be046,
-      mobGlow: 0x7dff33,
-      accentA: 0x8cff33,
-      accentB: 0xff6b2b,
+      // Ref Screenshot 2: Bright Juicy Moss-Green Floor + Vivid Terracotta-Orange Walls & Warm Red-Orange Mist!
+      bg: 0x6e241b,
+      fog: 0x7d291e,
+      fogDensity: 0.022,
+      floorTint: 0x8ad158,
+      wallTint: 0xe36d42,
+      propTint: 0xa4e864,
+      mobGlow: 0x9eff52,
+      accentA: 0xb8ff4d,
+      accentB: 0xff8c38,
     },
     2: {
-      // Ref Screenshot 3: Electric Cobalt-Indigo Cavern + Neon Cyan Glow!
-      bg: 0x09103a,
-      fog: 0x0e1a54,
-      fogDensity: 0.026,
-      floorTint: 0x3366d6,
-      wallTint: 0x2c4ec4,
-      propTint: 0x38d9ff,
-      mobGlow: 0x38fff0,
-      accentA: 0x00f5ff,
-      accentB: 0x6366f1,
+      // Ref Screenshot 3: Electric Cobalt-Blue Cavern + Bright Cyan-Aqua Glow!
+      bg: 0x162f78,
+      fog: 0x1c3d96,
+      fogDensity: 0.022,
+      floorTint: 0x4b8cf5,
+      wallTint: 0x3b6ee0,
+      propTint: 0x5ce6ff,
+      mobGlow: 0x52fff0,
+      accentA: 0x26ffff,
+      accentB: 0x818cf8,
     },
     3: {
-      // Ref Screenshot 1: Rich Violet Shadows + Warm Ochre Stone + Golden Glow!
-      bg: 0x1b0b2e,
-      fog: 0x2a1247,
-      fogDensity: 0.026,
-      floorTint: 0xb07c54,
-      wallTint: 0x8a52a8,
-      propTint: 0xc07be0,
-      mobGlow: 0xffe042,
-      accentA: 0xffd02b,
-      accentB: 0xc084fc,
+      // Ref Screenshot 1: Rich Lavender-Violet Cavern + Warm Ochre Stone + Bright Gold Glow!
+      bg: 0x3c1f5e,
+      fog: 0x4c2875,
+      fogDensity: 0.022,
+      floorTint: 0xd49d72,
+      wallTint: 0xa66bc4,
+      propTint: 0xd496f0,
+      mobGlow: 0xffe454,
+      accentA: 0xffdc40,
+      accentB: 0xd094ff,
     },
     4: {
-      // Boss: Vivid Crimson-Magenta Mycelium Heart!
-      bg: 0x26061c,
-      fog: 0x3d0a2e,
-      fogDensity: 0.025,
-      floorTint: 0xb5387c,
-      wallTint: 0xd62968,
-      propTint: 0xff66cc,
-      mobGlow: 0xff52b8,
-      accentA: 0xff3d94,
-      accentB: 0xd946ef,
+      // Boss: Vivid Berry-Magenta Heart!
+      bg: 0x591442,
+      fog: 0x6e1a52,
+      fogDensity: 0.021,
+      floorTint: 0xd65ca0,
+      wallTint: 0xf04888,
+      propTint: 0xff85d8,
+      mobGlow: 0xff70c8,
+      accentA: 0xff52a8,
+      accentB: 0xe879f9,
     },
   };
 
@@ -160,7 +160,7 @@
   camera.lookAt(0, 0, LOOK_Z);
 
   // Clean neutral lighting for 3D pickups/gems (2D art uses pure crisp MeshBasicMaterial!)
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x333344, 0.9);
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444455, 1.0);
   scene.add(hemiLight);
 
   const playerLight = new THREE.PointLight(0xffffff, 0.6, 12, 1.5);
@@ -169,23 +169,142 @@
 
   const torchLights = [];
 
-  // Hand-drawn Inked Mine Textures (bright crisp ink tinted vividly by each Biome!)
+  // Hand-drawn Shroom & Gloom Procedural Marker Textures (85% clean bright surface + playful black marker strokes!)
   const texLoader = new THREE.TextureLoader();
   const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
-  const floorTex = texLoader.load('assets/textures/floor_fungal.jpg');
-  floorTex.encoding = THREE.sRGBEncoding;
-  floorTex.wrapS = THREE.RepeatWrapping;
-  floorTex.wrapT = THREE.RepeatWrapping;
-  floorTex.repeat.set(2.3, 12.5);
-  floorTex.anisotropy = maxAniso;
+  function createShroomFloorTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const g = c.getContext('2d');
 
-  const wallTex = texLoader.load('assets/textures/wall_fungal.jpg');
-  wallTex.encoding = THREE.sRGBEncoding;
-  wallTex.wrapS = THREE.RepeatWrapping;
-  wallTex.wrapT = THREE.RepeatWrapping;
-  wallTex.repeat.set(1.25, 1.35);
-  wallTex.anisotropy = maxAniso;
+    // Clean bright off-white/cream base so biome floorTint renders 100% pure & juicy (ZERO muddy black!)
+    g.fillStyle = '#eef5e4';
+    g.fillRect(0, 0, 512, 512);
+
+    // Soft organic lighter/slightly-deeper moss patches (very gentle, never dark!)
+    let seed = 1337;
+    const sRand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 36; i++) {
+      const x = sRand() * 512;
+      const y = sRand() * 512;
+      const rx = 28 + sRand() * 56;
+      const ry = 14 + sRand() * 28;
+      g.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.28)' : 'rgba(90, 115, 70, 0.14)';
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, (sRand() - 0.5) * 0.4, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Playful Shroom & Gloom horizontal marker moss ridges, little grass tufts & pebbles (like Ref Screenshot 2!)
+    g.strokeStyle = '#111116';
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    for (let i = 0; i < 68; i++) {
+      const x = sRand() * 480 + 16;
+      const y = sRand() * 480 + 16;
+      const len = 18 + sRand() * 44;
+      g.lineWidth = 3 + sRand() * 2.5;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + len * 0.5, y - 5 - sRand() * 6, x + len, y + (sRand() - 0.5) * 5);
+      g.stroke();
+
+      // Occasional little cartoon sprout / tuft
+      if (i % 3 === 0) {
+        g.lineWidth = 2.8;
+        g.beginPath();
+        g.moveTo(x + len * 0.4, y - 2);
+        g.lineTo(x + len * 0.32, y - 12);
+        g.moveTo(x + len * 0.55, y - 2);
+        g.lineTo(x + len * 0.65, y - 11);
+        g.stroke();
+      }
+    }
+
+    // Scattered hand-drawn cartoon pebbles & tiny dots
+    for (let i = 0; i < 28; i++) {
+      const x = sRand() * 490 + 10;
+      const y = sRand() * 490 + 10;
+      const r = 4 + sRand() * 7;
+      g.fillStyle = '#dde6d0';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.ellipse(x, y, r * 1.25, r * 0.78, (sRand() - 0.5) * 0.6, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2.2, 11.5);
+    tex.anisotropy = maxAniso;
+    return tex;
+  }
+
+  function createShroomWallTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const g = c.getContext('2d');
+
+    // Clean bright hand-drawn cavern rock base (tinted vividly by biome wallTint!)
+    g.fillStyle = '#ebdfd8';
+    g.fillRect(0, 0, 512, 512);
+
+    let seed = 4242;
+    const sRand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    // Bold organic cavern wall folds & crooked bricks with thick black marker outlines
+    g.strokeStyle = '#111116';
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    for (let row = 0; row < 6; row++) {
+      const y0 = row * 86;
+      const offset = (row % 2) * 58;
+      for (let col = -1; col < 5; col++) {
+        const x0 = col * 116 + offset;
+        const w = 108 + (sRand() - 0.5) * 14;
+        const h = 76 + (sRand() - 0.5) * 10;
+        g.fillStyle = sRand() > 0.5 ? '#f5ede8' : '#d6c5bc';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.roundRect(x0 + 4, y0 + 4, w, h, 14);
+        g.fill();
+        g.stroke();
+
+        // Couple of quick cartoon marker dashes inside stone
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(x0 + 18, y0 + 22);
+        g.lineTo(x0 + 38, y0 + 18);
+        g.stroke();
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1.2, 1.3);
+    tex.anisotropy = maxAniso;
+    return tex;
+  }
+
+  const floorTex = createShroomFloorTexture();
+  const wallTex = createShroomWallTexture();
 
   const propShroomTex = texLoader.load('assets/sprites/prop_mushrooms.png');
   propShroomTex.encoding = THREE.sRGBEncoding;

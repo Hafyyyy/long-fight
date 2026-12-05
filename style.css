@@ -601,7 +601,7 @@ html, body {
   inset: 0;
   pointer-events: none;
   z-index: 6;
-  background: radial-gradient(ellipse at center, transparent 50%, rgba(4, 3, 12, 0.74) 100%);
+  background: radial-gradient(ellipse at center, transparent 62%, rgba(12, 6, 16, 0.34) 100%);
 }
 
 .pill, .icon-btn, .weapon-chip {
