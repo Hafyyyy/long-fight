@@ -730,7 +730,18 @@
   let hazards = [];
   let delayedShots = [];
   let orbitalSaw = { angle: 0, mesh: null, isVolt: false, hitTimers: new Map() };
-  let gateSpawnTimer = 4.5;
+  let gateSpawnTimer = 3.2;
+  let pinataTimer = 11.0;
+
+  // Dynamism & Game Feel State (Combo, Overdrive, Hit-Stop, FOV Kick)
+  let combo = 0;
+  let comboTimer = 0;
+  let comboPop = 0;
+  let overdriveMeter = 0;
+  let overdriveTimer = 0;
+  let hitStopTimer = 0;
+  let fovKick = 0;
+  const BASE_FOV = 48;
 
   let currentRerollCost = 15;
   let upgradeQueue = [];
@@ -888,7 +899,15 @@
     hazards = [];
     delayedShots = [];
     orbitalSaw = { angle: 0, mesh: null, isVolt: false, hitTimers: new Map() };
-    gateSpawnTimer = 4.5;
+    gateSpawnTimer = 3.0;
+    pinataTimer = 11.0;
+    combo = 0;
+    comboTimer = 0;
+    comboPop = 0;
+    overdriveMeter = 0;
+    overdriveTimer = 0;
+    hitStopTimer = 0;
+    fovKick = 0;
   }
 
   function startNewRun() {
@@ -911,13 +930,13 @@
       radius: 0.56,
       hp: 100,
       maxHp: 100,
-      speed: 7.4,
+      speed: 7.8,
       xp: 0,
-      xpToNext: 36,
+      xpToNext: 24,
       level: 1,
       gold: 15,
       dmgMult: 1.0,
-      atkSpdMult: 1.0,
+      atkSpdMult: 1.18,
       critChance: 0.10,
       critMult: 1.8,
       knockbackMult: 1.0,
@@ -1023,174 +1042,206 @@
   }
 
   // =========================================================================
-  // SCROLLING DUAL UPGRADE GATES (WALK-THROUGH CORRIDOR FRAMES)
+  // INTERACTIVE SHOOT-TO-CHARGE DUAL UPGRADE GATES + GOLDEN PINATA MUSHROOM
   // =========================================================================
   const GATE_UPGRADES = [
     {
-      label: '+12% УРОН',
-      sub: 'УСИЛЕНИЕ ОРУЖИЯ',
-      color: '#ff5d2a',
-      hex: 0xff5d2a,
-      apply() {
-        player.dmgMult += 0.12;
+      title: 'УРОН',
+      sub: 'СТРЕЛЯЙ ДЛЯ ПРОКАЧКИ',
+      unit: '%',
+      startVal: 6,
+      negStart: -8,
+      step: 2,
+      maxVal: 36,
+      color: '#ff6b2b',
+      hex: 0xff6b2b,
+      apply(v) {
+        player.dmgMult = Math.max(0.5, player.dmgMult + v / 100);
       },
     },
     {
-      label: '+10% ТЕМП',
-      sub: 'СКОРОСТЬ СТРЕЛЬБЫ',
+      title: 'ТЕМП',
+      sub: 'СТРЕЛЯЙ ДЛЯ ПРОКАЧКИ',
+      unit: '%',
+      startVal: 6,
+      negStart: -6,
+      step: 2,
+      maxVal: 34,
       color: '#00f5d4',
       hex: 0x00f5d4,
-      apply() {
-        player.atkSpdMult += 0.10;
+      apply(v) {
+        player.atkSpdMult = Math.max(0.6, player.atkSpdMult + v / 100);
       },
     },
     {
-      label: '+20 ЛЕЧЕНИЕ',
+      title: 'ЛЕЧЕНИЕ',
       sub: 'ВОССТАНОВЛЕНИЕ ХП',
+      unit: ' ХП',
+      startVal: 14,
+      negStart: -10,
+      step: 3,
+      maxVal: 55,
       color: '#39ff14',
       hex: 0x39ff14,
-      apply() {
-        player.hp = Math.min(player.maxHp, player.hp + 20);
+      apply(v) {
+        if (v >= 0) player.hp = Math.min(player.maxHp, player.hp + v);
+        else player.hp = Math.max(10, player.hp + v);
       },
     },
     {
-      label: '+15 МАКС ХП',
+      title: 'МАКС ХП',
       sub: 'БРОНЯ И ЗАПАС ХП',
+      unit: '',
+      startVal: 10,
+      negStart: -6,
+      step: 3,
+      maxVal: 45,
       color: '#cbd5e1',
       hex: 0xcbd5e1,
-      apply() {
-        player.maxHp += 15;
-        player.hp = Math.min(player.maxHp, player.hp + 15);
+      apply(v) {
+        player.maxHp = Math.max(50, player.maxHp + v);
+        if (v > 0) player.hp = Math.min(player.maxHp, player.hp + v);
+        else player.hp = Math.min(player.hp, player.maxHp);
       },
     },
     {
-      label: '+8% КРИТ',
+      title: 'КРИТ',
       sub: 'ШАНС КРИТА',
+      unit: '%',
+      startVal: 5,
+      negStart: -5,
+      step: 2,
+      maxVal: 26,
       color: '#d946ef',
       hex: 0xd946ef,
-      apply() {
-        player.critChance = Math.min(0.80, player.critChance + 0.08);
+      apply(v) {
+        player.critChance = clamp(player.critChance + v / 100, 0.05, 0.85);
       },
     },
     {
-      label: '+1 РИКОШЕТ',
-      sub: 'ОТСКОКИ ОТ СТЕН',
-      color: '#38bdf8',
-      hex: 0x38bdf8,
-      apply() {
-        player.bonusBounces += 1;
-      },
-    },
-    {
-      label: '+30 ЗОЛОТА',
+      title: 'ЗОЛОТО',
       sub: 'ПРЕМИЯ АГЕНТСТВА',
+      unit: '',
+      startVal: 18,
+      negStart: 8,
+      step: 5,
+      maxVal: 80,
       color: '#facc15',
       hex: 0xfacc15,
-      apply() {
-        player.gold += 30;
-        stats.goldEarned += 30;
+      apply(v) {
+        player.gold += Math.max(0, v);
+        stats.goldEarned += Math.max(0, v);
       },
     },
     {
-      label: '+20% ОТБРОС',
+      title: 'ОТБРОС',
       sub: 'УДАРНАЯ ВОЛНА',
+      unit: '%',
+      startVal: 10,
+      negStart: -8,
+      step: 3,
+      maxVal: 45,
       color: '#fb7185',
       hex: 0xfb7185,
-      apply() {
-        player.knockbackMult += 0.20;
+      apply(v) {
+        player.knockbackMult = Math.max(0.5, player.knockbackMult + v / 100);
       },
     },
     {
-      label: '+24% УРОН',
-      sub: 'РИСК: -15 ХП',
-      color: '#e11d48',
-      hex: 0xe11d48,
-      apply() {
-        player.dmgMult += 0.24;
-        player.hp = Math.max(10, player.hp - 15);
-      },
-    },
-    {
-      label: '+22% ТЕМП',
-      sub: 'РИСК: ВРАГИ +15% СКР',
-      color: '#f97316',
-      hex: 0xf97316,
-      apply() {
-        player.atkSpdMult += 0.22;
-        if (room && room.mod) room.mod.enemySpeedMult = (room.mod.enemySpeedMult || 1) + 0.15;
+      title: 'ОД-ЗАРЯД',
+      sub: 'ЗАРЯД OVERDRIVE',
+      unit: '%',
+      startVal: 25,
+      negStart: 15,
+      step: 8,
+      maxVal: 100,
+      color: '#ff9e22',
+      hex: 0xff9e22,
+      apply(v) {
+        addOverdrive(Math.max(0, v));
       },
     },
   ];
 
-  function createGateTexture(opt) {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 256;
-    const g = c.getContext('2d');
+  function drawGateCanvas(side) {
+    const c = side.canvas;
+    const g = side.ctx;
+    const opt = side.opt;
+    const val = side.value;
+    const isNeg = val < 0;
+    const activeColor = isNeg ? '#e11d48' : opt.color;
+
+    g.clearRect(0, 0, 512, 256);
 
     // Translucent colored energy/glass field
     const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, opt.color + 'cc');
-    grad.addColorStop(0.55, opt.color + '88');
-    grad.addColorStop(1, opt.color + '44');
+    grad.addColorStop(0, activeColor + 'd8');
+    grad.addColorStop(0.55, activeColor + '90');
+    grad.addColorStop(1, activeColor + '48');
     g.fillStyle = grad;
     g.fillRect(6, 6, 500, 244);
 
-    // Subtle grunge scan/ink streaks
-    g.fillStyle = 'rgba(0,0,0,0.22)';
+    // Subtle grunge scanlines
+    g.fillStyle = 'rgba(0,0,0,0.2)';
     for (let y = 14; y < 246; y += 16) {
       g.fillRect(10, y, 492, 3);
     }
 
-    // Heavy ink + bright glowing border frame
-    g.strokeStyle = '#000000';
+    // Heavy black marker + bright glowing border
+    g.strokeStyle = '#050507';
     g.lineWidth = 14;
     g.strokeRect(7, 7, 498, 242);
 
-    g.strokeStyle = opt.color;
-    g.lineWidth = 6;
-    g.strokeRect(12, 12, 488, 232);
+    g.strokeStyle = isNeg ? '#ff4d6d' : '#ffffff';
+    g.lineWidth = 5;
+    g.strokeRect(13, 13, 486, 230);
 
-    // Top bright bar
-    g.fillStyle = '#ffffff';
-    g.fillRect(16, 12, 480, 8);
-
-    // Bold high-contrast label text
+    // Bold high-contrast live value label
+    const sign = val > 0 ? '+' : '';
+    const mainText = `${sign}${val}${opt.unit} ${opt.title}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '900 54px "Segoe UI", system-ui, sans-serif';
+    g.font = '900 50px "Segoe UI", system-ui, sans-serif';
     g.lineWidth = 12;
-    g.strokeStyle = '#000000';
-    g.strokeText(opt.label, 256, 118);
-    g.fillStyle = '#ffffff';
-    g.fillText(opt.label, 256, 118);
+    g.strokeStyle = '#050507';
+    g.strokeText(mainText, 256, 110);
+    g.fillStyle = isNeg ? '#ffe4e6' : '#ffffff';
+    g.fillText(mainText, 256, 110);
 
-    // Subtitle
-    g.font = '700 24px "Segoe UI", system-ui, sans-serif';
+    // Subtitle / Shoot hint
+    const subText = val >= opt.maxVal ? '★ МАКСИМУМ! ★' : (isNeg ? '🎯 СТРЕЛЯЙ, ЧТОБЫ ПЕРЕВЕРНУТЬ!' : opt.sub);
+    g.font = '800 22px "Segoe UI", system-ui, sans-serif';
     g.lineWidth = 6;
-    g.strokeStyle = '#000000';
-    g.strokeText(opt.sub, 256, 182);
-    g.fillStyle = '#f8fafc';
-    g.fillText(opt.sub, 256, 182);
+    g.strokeStyle = '#050507';
+    g.strokeText(subText, 256, 180);
+    g.fillStyle = val >= opt.maxVal ? '#fef08a' : '#f8fafc';
+    g.fillText(subText, 256, 180);
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.encoding = THREE.sRGBEncoding;
-    tex.anisotropy = maxAniso;
-    return tex;
+    side.tex.needsUpdate = true;
+    side.floorStrip.material.color.setHex(isNeg ? 0xe11d48 : opt.hex);
   }
 
   function spawnUpgradeGatePair() {
     const picks = shuffle(GATE_UPGRADES).slice(0, 2);
     const leftOpt = picks[0];
     const rightOpt = picks[1];
+    // 45% chance one side starts NEGATIVE/RED so shooting it to flip green feels super rewarding!
+    const negSide = Math.random() < 0.45 ? (Math.random() < 0.5 ? 0 : 1) : -1;
 
     const panelW = WALL_X - 0.16;
     const panelH = 2.25;
     const group = new THREE.Group();
     group.position.set(0, 0, SPAWN_Z);
 
-    function makePanel(opt, cx) {
-      const tex = createGateTexture(opt);
+    function makePanel(opt, cx, startNegative) {
+      const canvasEl = document.createElement('canvas');
+      canvasEl.width = 512;
+      canvasEl.height = 256;
+      const ctxEl = canvasEl.getContext('2d');
+      const tex = new THREE.CanvasTexture(canvasEl);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = maxAniso;
+
       const mat = new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
@@ -1203,7 +1254,6 @@
       mesh.position.set(cx, panelH * 0.5 + 0.08, 0);
       group.add(mesh);
 
-      // Glowing floor strip under the gate so player clearly sees lane boundary
       const floorStrip = new THREE.Mesh(
         new THREE.PlaneGeometry(panelW, 0.42),
         new THREE.MeshBasicMaterial({ color: opt.hex, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, fog: false })
@@ -1212,13 +1262,24 @@
       floorStrip.position.set(cx, 0.05, 0);
       group.add(floorStrip);
 
-      return { mesh, mat, floorStrip, opt };
+      const side = {
+        mesh,
+        mat,
+        floorStrip,
+        opt,
+        canvas: canvasEl,
+        ctx: ctxEl,
+        tex,
+        value: startNegative ? opt.negStart : opt.startVal,
+        pop: 0,
+      };
+      drawGateCanvas(side);
+      return side;
     }
 
-    const left = makePanel(leftOpt, -WALL_X * 0.5);
-    const right = makePanel(rightOpt, WALL_X * 0.5);
+    const left = makePanel(leftOpt, -WALL_X * 0.5, negSide === 0);
+    const right = makePanel(rightOpt, WALL_X * 0.5, negSide === 1);
 
-    // Center divider post
     const divider = new THREE.Mesh(
       new THREE.BoxGeometry(0.16, panelH + 0.25, 0.16),
       new THREE.MeshBasicMaterial({ color: 0x050505 })
@@ -1232,9 +1293,83 @@
       left,
       right,
       z: SPAWN_Z,
-      speed: 2.85,
+      speed: 2.55,
       triggered: false,
     });
+  }
+
+  function addOverdrive(amount) {
+    if (overdriveTimer > 0) return;
+    overdriveMeter = Math.min(100, overdriveMeter + amount);
+    if (overdriveMeter >= 100) {
+      overdriveMeter = 0;
+      overdriveTimer = 5.0;
+      fovKick = Math.max(fovKick, 6.0);
+      AudioFX.overdrive();
+      showBanner('🔥 OVERDRIVE! ТЕМП +65%!', 1.8);
+      if (player) {
+        spawnParticles3D(player.x, 0.9, player.z, 20, 0xffd166, 7.5, false);
+        spawnParticles3D(player.x, 0.9, player.z, 12, 0x00f5d4, 6.5, false);
+      }
+    }
+  }
+
+  // Golden Pinata Mushroom: fast zig-zagging loot mini-objective!
+  function spawnPinataMushroom() {
+    const startSide = Math.random() < 0.5 ? -1 : 1;
+    const x = startSide * (WALL_X - 1.1);
+    const z = -17.5;
+    const mesh = createCardboardStandee('assets/sprites/enemy_swarm.png', 1.65, 1.75, 0.72, -0.26, 0xffd700);
+    if (mesh.userData && mesh.userData.cardMat) {
+      mesh.userData.cardMat.color.setHex(0xffe66d);
+      mesh.userData.cardMat.emissive.setHex(0xffb703);
+      mesh.userData.cardMat.emissiveIntensity = 0.45;
+    }
+    mesh.position.set(x, 0, z);
+    dynamicGroup.add(mesh);
+
+    const hp = Math.round(75 * (1 + (room.index - 1) * 0.65));
+    enemies.push({
+      id: 'swarm',
+      isPinata: true,
+      mesh,
+      telegraphMesh: null,
+      shieldMesh: null,
+      x,
+      z,
+      vx: -startSide * 3.8,
+      vz: 0,
+      radius: 0.68,
+      baseScale: 1.15,
+      hp,
+      maxHp: hp,
+      speed: 2.3,
+      damage: 0,
+      knockResist: 0.5,
+      xp: 38,
+      gold: 45,
+      color: '#ffd700',
+      isBoss: false,
+      isElite: true,
+      hitFlash: 0,
+      squash: 0,
+      slowFactor: 1,
+      slowTimer: 0,
+      shockTimer: 0,
+      brittleTimer: 0,
+      burnTimer: 0,
+      burnDps: 0,
+      bleedTimer: 0,
+      bleedPct: 0,
+      stunTimer: 0,
+      stunImmune: 0,
+      dotTick: 0.5,
+      aiState: 'pinata',
+      aiTimer: 0,
+      hopPhase: 0,
+      pinataDir: -startSide,
+    });
+    showBanner('⭐ ЗОЛОТОЙ ГРИБ-ПИНЬЯТА! УСПЕЙ РАЗБИТЬ!', 1.7);
   }
 
   // =========================================================================
@@ -1520,7 +1655,8 @@
 
   function explodeBarrel(b) {
     AudioFX.explosion();
-    addShake(0.36, 0.25);
+    hitStopTimer = Math.max(hitStopTimer, 0.028);
+    addShake(0.30, 0.20);
     const radius = 3.2;
     const dmg = Math.round((56 + room.index * 22) * (1 + (player.dmgMult - 1) * 0.55));
 
@@ -1739,7 +1875,24 @@
 
   function killEnemy(e, meta = {}) {
     stats.kills++;
-    AudioFX.kill();
+    combo++;
+    comboTimer = 3.2;
+    comboPop = 1.0;
+    AudioFX.kill(combo);
+    addOverdrive(e.isPinata ? 35 : e.isElite ? 16 : e.id === 'tank' ? 12 : 7);
+    if (e.isPinata || e.isElite || e.id === 'tank' || e.isBoss) {
+      hitStopTimer = Math.max(hitStopTimer, e.isBoss ? 0.055 : 0.026);
+    }
+    if (e.isPinata) {
+      // Golden Pinata loot fountain!
+      for (let p = 0; p < 6; p++) {
+        spawnPickup('xp', e.x + rand(-0.7, 0.7), e.z + rand(-0.7, 0.7), 8);
+        spawnPickup('gold', e.x + rand(-0.7, 0.7), e.z + rand(-0.7, 0.7), 8);
+      }
+      spawnPickup('heal', e.x, e.z, 25);
+      spawnParticles3D(e.x, 0.9, e.z, 24, 0xffd700, 8.0, false);
+      floatTexts.push({ x: e.x, y: 2.2, z: e.z, text: '⭐ ПИНЬЯТА! +ЛУТ!', color: '#ffd700', size: 22, vy: 2.2, life: 1.1, maxLife: 1.1 });
+    }
     removeMesh(e.telegraphMesh);
     removeMesh(e.shieldMesh);
 
@@ -2963,7 +3116,16 @@
 
   function update(dt) {
     stats.timePlayed += dt;
-    const marchSpeed = room.isBoss ? 0.9 : 3.2;
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+    if (comboPop > 0) comboPop = Math.max(0, comboPop - dt * 4.5);
+    if (overdriveTimer > 0) overdriveTimer = Math.max(0, overdriveTimer - dt);
+    if (fovKick > 0) fovKick = Math.max(0, fovKick - dt * 9.5);
+
+    const odMult = overdriveTimer > 0 ? 1.45 : 1.0;
+    const marchSpeed = (room.isBoss ? 0.9 : 3.4) * odMult;
     scrollCorridor(dt, marchSpeed);
 
     if (shakeTime > 0) {
@@ -2997,9 +3159,10 @@
     playerMesh.visible = !(player.invuln > 0 && Math.floor(player.invuln * 20) % 2 === 0);
     playerLight.position.set(player.x, 2.5, player.z);
 
-    // Auto-fire weapons
+    // Auto-fire weapons (+65% attack speed during OVERDRIVE!)
+    const fireRateMult = player.atkSpdMult * (overdriveTimer > 0 ? 1.65 : 1.0);
     for (const wSlot of player.weapons) {
-      wSlot.cd -= dt * player.atkSpdMult;
+      wSlot.cd -= dt * fireRateMult;
       if (wSlot.cd <= 0) {
         const def = getWeaponDef(wSlot.id);
         const fired = fireWeapon(wSlot);
@@ -3147,6 +3310,22 @@
       if (b.isSaw) b.mesh.rotation.y += dt * (speedFactor < 0.5 ? 32 : 18);
       else b.mesh.rotation.y = Math.atan2(b.vx, b.vz);
       b.mesh.position.set(b.x, 0.72, b.z);
+
+      // Shoot-to-charge interactive upgrade gates! (Bullets pass cleanly through while boosting gate value)
+      for (const gate of upgradeGates) {
+        if (gate.triggered || b.hitIds.has(gate)) continue;
+        if (Math.abs(b.z - gate.z) < 0.55) {
+          b.hitIds.add(gate);
+          const side = b.x < 0 ? gate.left : gate.right;
+          if (side.value < side.opt.maxVal) {
+            side.value = Math.min(side.opt.maxVal, side.value + side.opt.step);
+            side.pop = 1.0;
+            drawGateCanvas(side);
+            AudioFX.gateCharge(side.value >= 0);
+            spawnParticles3D(b.x, 1.1, gate.z, 4, side.value < 0 ? 0xe11d48 : side.opt.hex, 4.5, false);
+          }
+        }
+      }
 
       // Ice Trail (Frost / Shatter Blast lvl>=4)
       if (b.iceTrail) {
@@ -3564,6 +3743,12 @@
 
       if (e.isBoss) {
         updateBoss(e, dt * moveMult);
+      } else if (e.isPinata) {
+        // Golden Pinata Mushroom sprints zig-zag across corridor!
+        e.z += e.speed * moveMult * dt;
+        e.x += e.pinataDir * 4.4 * moveMult * dt;
+        if (e.x < -WALL_X + 0.85) { e.x = -WALL_X + 0.85; e.pinataDir = 1; }
+        if (e.x > WALL_X - 0.85) { e.x = WALL_X - 0.85; e.pinataDir = -1; }
       } else if (e.id === 'charger') {
         if (e.aiState === 'march') {
           e.z += e.speed * moveMult * dt;
@@ -3641,7 +3826,12 @@
       e.mesh.scale.set((1 + e.squash * 0.32) * bs, (1 - e.squash * 0.22) * bs, bs);
 
       // Contact with player OR corridor breach
-      if (dist2D(e.x, e.z, player.x, player.z) < e.radius + player.radius - 0.08) {
+      if (e.isPinata) {
+        if (e.z > BREACH_Z) {
+          removeMesh(e.mesh);
+          enemies.splice(i, 1);
+        }
+      } else if (dist2D(e.x, e.z, player.x, player.z) < e.radius + player.radius - 0.08) {
         hurtPlayer(e.damage);
       } else if (!e.isBoss && e.z > BREACH_Z) {
         hurtPlayer(Math.max(8, Math.round(e.damage * 0.7)));
@@ -3678,12 +3868,17 @@
       }
     }
 
-    // Spawn & Update Scrolling Dual Upgrade Gates
+    // Spawn & Update Scrolling Dual Upgrade Gates + Golden Pinata Mushroom
     if (!room.isBoss && !room.clearing && room.elapsed < room.duration - 2) {
       gateSpawnTimer -= dt;
       if (gateSpawnTimer <= 0 && upgradeGates.length === 0) {
         spawnUpgradeGatePair();
-        gateSpawnTimer = 13.5;
+        gateSpawnTimer = 11.5;
+      }
+      pinataTimer -= dt;
+      if (pinataTimer <= 0) {
+        spawnPinataMushroom();
+        pinataTimer = 14.5;
       }
     }
 
@@ -3692,27 +3887,34 @@
       gate.z += gate.speed * dt;
       gate.group.position.z = gate.z;
 
-      // Highlight whichever side the player is currently aligned with
+      if (gate.left.pop > 0) gate.left.pop = Math.max(0, gate.left.pop - dt * 5.5);
+      if (gate.right.pop > 0) gate.right.pop = Math.max(0, gate.right.pop - dt * 5.5);
+
+      // Highlight whichever side the player is currently aligned with + charge pop pulse
       const onLeft = player.x < 0;
-      gate.left.mat.opacity = onLeft ? 0.98 : 0.56;
-      gate.right.mat.opacity = !onLeft ? 0.98 : 0.56;
-      gate.left.mesh.scale.setScalar(onLeft ? 1.03 : 0.98);
-      gate.right.mesh.scale.setScalar(!onLeft ? 1.03 : 0.98);
+      gate.left.mat.opacity = onLeft ? 0.98 : 0.62;
+      gate.right.mat.opacity = !onLeft ? 0.98 : 0.62;
+      gate.left.mesh.scale.setScalar((onLeft ? 1.03 : 0.98) + gate.left.pop * 0.08);
+      gate.right.mesh.scale.setScalar((!onLeft ? 1.03 : 0.98) + gate.right.pop * 0.08);
 
       // Trigger when the moving frame reaches the player!
       if (!gate.triggered && gate.z >= player.z - 0.35) {
         gate.triggered = true;
         const chosen = onLeft ? gate.left : gate.right;
-        chosen.opt.apply();
+        const val = chosen.value;
+        chosen.opt.apply(val);
+        fovKick = Math.max(fovKick, 4.5);
         AudioFX.levelUp();
         addShake(0.18, 0.14);
-        spawnParticles3D(onLeft ? -WALL_X * 0.5 : WALL_X * 0.5, 1.2, player.z, 22, chosen.opt.hex, 7.5, false);
+        const isNeg = val < 0;
+        const sign = val > 0 ? '+' : '';
+        spawnParticles3D(onLeft ? -WALL_X * 0.5 : WALL_X * 0.5, 1.2, player.z, 22, isNeg ? 0xe11d48 : chosen.opt.hex, 7.5, false);
         floatTexts.push({
           x: player.x,
           y: 2.35,
           z: player.z,
-          text: chosen.opt.label + '!',
-          color: chosen.opt.color,
+          text: `${sign}${val}${chosen.opt.unit} ${chosen.opt.title}!`,
+          color: isNeg ? '#ff4d6d' : chosen.opt.color,
           size: 24,
           vy: 2.1,
           life: 1.05,
@@ -3855,6 +4057,26 @@
     fxCtx.clearRect(0, 0, w, h);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+    // Sleek Glowing Velocity Trails behind Player Projectiles
+    for (const b of bullets) {
+      const pHead = projectToScreen(b.x, 0.72, b.z);
+      const pTail = projectToScreen(b.x - b.vx * 0.042, 0.72, b.z - b.vz * 0.042);
+      if (!pHead.visible || !pTail.visible) continue;
+      fxCtx.save();
+      const grad = fxCtx.createLinearGradient(pHead.x, pHead.y, pTail.x, pTail.y);
+      grad.addColorStop(0, b.color || '#4cc9f0');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      fxCtx.strokeStyle = grad;
+      fxCtx.globalAlpha = 0.65;
+      fxCtx.lineWidth = (b.isSaw ? 8 : 4.5) * dpr;
+      fxCtx.lineCap = 'round';
+      fxCtx.beginPath();
+      fxCtx.moveTo(pHead.x, pHead.y);
+      fxCtx.lineTo(pTail.x, pTail.y);
+      fxCtx.stroke();
+      fxCtx.restore();
+    }
+
     // Jagged Chain Lightning Bolts (projected from 3D world to screen)
     for (const b of bolts) {
       const p1 = projectToScreen(b.x1, 0.85, b.z1);
@@ -3947,6 +4169,64 @@
       fxCtx.restore();
     }
 
+    // Combo Counter & OVERDRIVE Bar (top-right under weapon strip)
+    if (state === 'playing' && (combo >= 2 || overdriveMeter > 0 || overdriveTimer > 0)) {
+      fxCtx.save();
+      const rx = w - 14 * dpr;
+      const ry = 66 * dpr;
+
+      if (combo >= 2) {
+        const sc = 1 + comboPop * 0.25;
+        fxCtx.save();
+        fxCtx.translate(rx, ry);
+        fxCtx.scale(sc, sc);
+        fxCtx.textAlign = 'right';
+        fxCtx.textBaseline = 'middle';
+        fxCtx.font = `900 ${Math.round(18 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        fxCtx.lineWidth = 4 * dpr;
+        fxCtx.strokeStyle = '#050507';
+        const txt = `x${combo} COMBO`;
+        fxCtx.strokeText(txt, 0, 0);
+        fxCtx.fillStyle = overdriveTimer > 0 ? '#ffd166' : (combo >= 10 ? '#ff6b2b' : '#a6ff4d');
+        fxCtx.fillText(txt, 0, 0);
+        fxCtx.restore();
+      }
+
+      // Slim glowing OVERDRIVE meter bar
+      const barW = 104 * dpr;
+      const barH = 9 * dpr;
+      const bx = rx - barW;
+      const by = ry + 15 * dpr;
+      const pct = overdriveTimer > 0 ? clamp(overdriveTimer / 5.0, 0, 1) : clamp(overdriveMeter / 100, 0, 1);
+
+      fxCtx.fillStyle = 'rgba(5, 5, 10, 0.85)';
+      fxCtx.fillRect(bx - 2 * dpr, by - 2 * dpr, barW + 4 * dpr, barH + 4 * dpr);
+      fxCtx.fillStyle = overdriveTimer > 0 ? '#ff9e22' : '#00f5d4';
+      fxCtx.fillRect(bx, by, barW * pct, barH);
+
+      fxCtx.textAlign = 'right';
+      fxCtx.font = `900 ${Math.round(9.5 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      fxCtx.lineWidth = 3 * dpr;
+      fxCtx.strokeStyle = '#050507';
+      const odLabel = overdriveTimer > 0 ? '🔥 OVERDRIVE!' : 'OVERDRIVE';
+      fxCtx.strokeText(odLabel, rx, by + barH + 10 * dpr);
+      fxCtx.fillStyle = overdriveTimer > 0 ? '#fef08a' : '#cbd5e1';
+      fxCtx.fillText(odLabel, rx, by + barH + 10 * dpr);
+      fxCtx.restore();
+    }
+
+    // Active Overdrive golden-orange edge glow
+    if (overdriveTimer > 0) {
+      fxCtx.save();
+      const pulse = 0.14 + Math.sin(performance.now() * 0.014) * 0.06;
+      const grad = fxCtx.createRadialGradient(w * 0.5, h * 0.5, w * 0.34, w * 0.5, h * 0.5, h * 0.65);
+      grad.addColorStop(0, 'rgba(255, 160, 40, 0)');
+      grad.addColorStop(1, `rgba(255, 120, 20, ${pulse})`);
+      fxCtx.fillStyle = grad;
+      fxCtx.fillRect(0, 0, w, h);
+      fxCtx.restore();
+    }
+
     // Red Hit Vignette
     if (damageFlash > 0) {
       fxCtx.save();
@@ -3957,7 +4237,13 @@
   }
 
   function render() {
-    // Subtle camera tracking + 3D screen shake
+    // Subtle camera tracking + 3D screen shake + dynamic FOV kick on gates & Overdrive
+    const targetFov = BASE_FOV + fovKick + (overdriveTimer > 0 ? 5.2 : 0);
+    if (Math.abs(camera.fov - targetFov) > 0.05) {
+      camera.fov += (targetFov - camera.fov) * 0.18;
+      camera.updateProjectionMatrix();
+    }
+
     const targetCamX = player ? player.x * 0.14 : 0;
     const sx = shakeTime > 0 ? rand(-shakeMag, shakeMag) : 0;
     const sy = shakeTime > 0 ? rand(-shakeMag, shakeMag) : 0;
@@ -3974,7 +4260,11 @@
     lastTime = now;
 
     if (state === 'playing') {
-      update(dt);
+      if (hitStopTimer > 0) {
+        hitStopTimer = Math.max(0, hitStopTimer - dt);
+      } else {
+        update(dt);
+      }
     } else if (state === 'start') {
       scrollCorridor(dt, 2.2);
     }

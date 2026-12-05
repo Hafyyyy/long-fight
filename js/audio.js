@@ -132,11 +132,30 @@
       }
     }
 
-    kill() {
-      if (!this._canPlay('kill', 45)) return;
-      const jitter = 0.88 + Math.random() * 0.24;
-      this._tone('sawtooth', 240 * jitter, 65, 0.09, 0.08);
-      this._noise(0.06, 0.07, 1100);
+    kill(combo = 1) {
+      if (!this._canPlay('kill', 42)) return;
+      // Musical pentatonic pitch climb on rapid kill combos!
+      const scale = [1, 1.122, 1.26, 1.498, 1.682, 2.0, 2.245, 2.52];
+      const mult = scale[Math.min(scale.length - 1, Math.floor((combo - 1) / 2))];
+      const jitter = 0.96 + Math.random() * 0.08;
+      this._tone('sawtooth', 240 * jitter, 72, 0.08, 0.075);
+      this._tone('triangle', 392 * mult * jitter, 466 * mult, 0.065, 0.06);
+      this._noise(0.05, 0.06, 1200);
+    }
+
+    gateCharge(positive = true) {
+      if (!this._canPlay('gateCharge', 38)) return;
+      const base = positive ? 660 : 380;
+      this._tone('triangle', base, base * 1.38, 0.055, 0.075);
+    }
+
+    overdrive() {
+      if (!this._canPlay('overdrive', 300)) return;
+      this._tone('sawtooth', 220, 880, 0.28, 0.12);
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((n, i) => {
+        this._tone('triangle', n, n * 1.05, 0.18, 0.10, i * 0.04);
+      });
     }
 
     explosion() {
