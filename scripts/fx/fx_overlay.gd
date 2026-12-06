@@ -106,6 +106,15 @@ func _draw() -> void:
 		var fill_col: Color = Color.html("#facc15") if e.is_elite else Color.html("#ff4d6d")
 		draw_rect(Rect2(sp.x - bw * 0.5, sp.y, bw * ratio, bh), fill_col)
 
+	# 3b. Hit stars: an ink-outlined "pow" burst that pops big and shrinks away
+	for im: Dictionary in ctx.impacts:
+		var ip: Dictionary = _project(Vector3(float(im["x"]), float(im["y"]), float(im["z"])))
+		if not bool(ip["visible"]):
+			continue
+		var prog: float = 1.0 - float(im["life"]) / maxf(0.001, float(im["max_life"]))
+		var k: float = lerpf(0.55, 1.15, prog / 0.3) if prog < 0.3 else lerpf(1.15, 0.5, (prog - 0.3) / 0.7)
+		_draw_star(ip["pos"] as Vector2, float(im["size"]) * k, float(im["rot"]) + prog * 0.6, im["col"] as Color, clampf(1.6 - prog * 1.6, 0.0, 1.0))
+
 	# 4. Floating Damage Numbers (dimmed normal hits, crisp crits & callouts)
 	for ft: CombatState.FloatTextFX in ctx.float_texts:
 		var p: Dictionary = _project(Vector3(ft.x, ft.y, ft.z))
@@ -182,3 +191,19 @@ func _draw() -> void:
 	# 8. Red Hit Vignette
 	if ctx.damage_flash > 0.0:
 		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.86, 0.08, 0.16, ctx.damage_flash * 0.52))
+
+
+## 8-point ink star: hard shadow, coloured fill, ink rim.
+func _draw_star(c: Vector2, r: float, rot: float, col: Color, a: float) -> void:
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i: int in range(16):
+		var ang: float = rot + TAU * float(i) / 16.0
+		var rr: float = r if i % 2 == 0 else r * 0.46
+		pts.append(c + Vector2(cos(ang), sin(ang)) * rr)
+	var sh: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in pts:
+		sh.append(p + Vector2(2.0, 3.0))
+	draw_colored_polygon(sh, Color(InkTheme.INK, a))
+	draw_colored_polygon(pts, Color(col, a))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(InkTheme.INK, a), 2.5, true)

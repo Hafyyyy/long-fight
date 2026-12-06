@@ -200,13 +200,11 @@ func _setup_materials() -> void:
 	trim_mat.albedo_color = Color.html("#16121c")
 	trim_mat.roughness = 0.9
 
-	spore_teal_mat = StandardMaterial3D.new()
-	spore_teal_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	spore_teal_mat.disable_fog = true
-
-	spore_amber_mat = StandardMaterial3D.new()
-	spore_amber_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	spore_amber_mat.disable_fog = true
+	# Wall lamps are soft glows, not flat discs: a hard-edged disc half hidden
+	# behind a mushroom sprite (or the screen edge) read as a cut-off coin.
+	var glow_tex: ImageTexture = _create_glow_tex()
+	spore_teal_mat = _glow_mat(glow_tex)
+	spore_amber_mat = _glow_mat(glow_tex)
 
 
 func _build_floor_and_ao() -> void:
@@ -243,11 +241,8 @@ func _build_segments() -> void:
 	trim_box.size = Vector3(0.24, 0.36, SEG_LEN)
 	var prop_quad: QuadMesh = QuadMesh.new()
 	prop_quad.size = Vector2(3.2, 3.6)
-	var bulb_sphere: SphereMesh = SphereMesh.new()
-	bulb_sphere.radius = 0.22
-	bulb_sphere.height = 0.44
-	bulb_sphere.radial_segments = 8
-	bulb_sphere.rings = 6
+	var bulb_sphere: QuadMesh = QuadMesh.new()
+	bulb_sphere.size = Vector2(1.15, 1.15)
 
 	var z_offsets: PackedFloat32Array = PackedFloat32Array([-2.2, 0.4, 2.5])
 
@@ -364,8 +359,10 @@ func _create_shroom_floor_texture() -> ImageTexture:
 		_draw_ellipse(img, cx, cy, rx, ry, col)
 
 	# Playful marker ridges & tufts (padded cleanly away from tile borders so zero seams!)
-	var ink: Color = Color.html("#111116")
-	for i: int in range(52):
+	# A muted moss shade, not black: the floor is backdrop and must not compete
+	# with enemies, pickups and bullets for the eye.
+	var ink: Color = Color.html("#8a9a78")
+	for i: int in range(34):
 		var x: float = srng.randf_range(16.0, float(S) - 40.0)
 		var y: float = srng.randf_range(16.0, float(S) - 16.0)
 		var seg_len: float = srng.randf_range(10.0, 22.0)
@@ -376,14 +373,40 @@ func _create_shroom_floor_texture() -> ImageTexture:
 			_draw_line_thick(img, Vector2(x + seg_len * 0.55, y - 1.0), Vector2(x + seg_len * 0.65, y - 5.5), ink, 1)
 
 	# Cartoon pebbles (safely wrapped)
-	var pebble_col: Color = Color.html("#dde6d0")
-	for i: int in range(22):
+	var pebble_col: Color = Color.html("#e4ebd9")
+	for i: int in range(14):
 		var x: float = srng.randf_range(14.0, float(S) - 14.0)
 		var y: float = srng.randf_range(14.0, float(S) - 14.0)
 		var r: float = srng.randf_range(2.5, 4.5)
 		_draw_ellipse(img, x, y, r * 1.3 + 1.2, r * 0.8 + 1.2, ink)
 		_draw_ellipse(img, x, y, r * 1.25, r * 0.75, pebble_col)
 
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _glow_mat(tex: Texture2D) -> StandardMaterial3D:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.albedo_texture = tex
+	m.disable_fog = true
+	return m
+
+
+## Radial falloff: bright small core, long soft tail, fully transparent edge.
+func _create_glow_tex() -> ImageTexture:
+	const S: int = 64
+	var img: Image = Image.create(S, S, false, Image.FORMAT_RGBA8)
+	for y: int in range(S):
+		for x: int in range(S):
+			var d: float = Vector2(float(x) + 0.5 - S * 0.5, float(y) + 0.5 - S * 0.5).length() / (S * 0.5)
+			var a: float = clampf(1.0 - d, 0.0, 1.0)
+			a = a * a * 0.75 + (0.35 if d < 0.16 else 0.0) * (1.0 - d / 0.16)
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 

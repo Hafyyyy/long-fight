@@ -66,6 +66,8 @@ var particles: Array[CombatState.ParticleEntity] = []
 var bolts: Array[CombatState.BoltFX] = []
 var wall_flashes: Array[CombatState.WallFlashFX] = []
 var float_texts: Array[CombatState.FloatTextFX] = []
+## Ink "pow" stars at hit points, drawn by FXOverlay: {x, y, z, life, max_life, size, col, rot}
+var impacts: Array[Dictionary] = []
 var shockwaves: Array[CombatState.ShockwaveFX] = []
 var falling_cutouts: Array[CombatState.FallingCutoutFX] = []
 var upgrade_gates: Array[CombatState.GatePair] = []
@@ -367,6 +369,7 @@ func clear_entities() -> void:
 	bolts.clear()
 	wall_flashes.clear()
 	float_texts.clear()
+	impacts.clear()
 	shockwaves.clear()
 	falling_cutouts.clear()
 	upgrade_gates.clear()
@@ -993,6 +996,12 @@ func _update_fx(dt: float, march_speed: float) -> void:
 		if bolts[i].life <= 0.0:
 			bolts.remove_at(i)
 
+	for i: int in range(impacts.size() - 1, -1, -1):
+		var im: Dictionary = impacts[i]
+		im["life"] = float(im["life"]) - dt
+		if float(im["life"]) <= 0.0:
+			impacts.remove_at(i)
+
 	for i: int in range(float_texts.size() - 1, -1, -1):
 		var ft: CombatState.FloatTextFX = float_texts[i]
 		ft.y += ft.vy * dt
@@ -1048,6 +1057,14 @@ func damage_enemy(
 
 	if not sim_mode:
 		AudioManager.play_hit(is_crit)
+		# star on the side the hit came from (knockback points away from the shooter)
+		var kb_len: float = Vector2(kb_x, kb_z).length()
+		var ix: float = e.x
+		var iz: float = e.z + e.radius * 0.5
+		if kb_len > 0.01:
+			ix = e.x - kb_x / kb_len * e.radius * 0.6
+			iz = e.z - kb_z / kb_len * e.radius * 0.6
+		spawn_impact(ix, 2.2 if e.is_boss else 0.85, iz, is_crit, custom_color)
 
 		var col: Color = custom_color if custom_color.a > 0.01 else (Color.html("#ffd166") if is_crit else Color(0.95, 0.95, 0.98))
 		var txt: String = "%d!" % roundi(raw_dmg) if is_crit else str(roundi(raw_dmg))
@@ -1250,6 +1267,18 @@ func spawn_wall_flash(side: String, z: float, color: Color) -> void:
 	wf.mesh = m
 	wf.mat = mat
 	wall_flashes.append(wf)
+
+
+func spawn_impact(x: float, y: float, z: float, is_crit: bool, tint: Color = Color(0, 0, 0, 0)) -> void:
+	if impacts.size() >= 28:
+		impacts.remove_at(0)
+	var life: float = 0.2 if is_crit else 0.13
+	var col: Color = InkTheme.GOLD if is_crit else (tint if tint.a > 0.01 else InkTheme.PAPER)
+	impacts.append({
+		"x": x + rng.randf_range(-0.12, 0.12), "y": y + rng.randf_range(-0.1, 0.15), "z": z,
+		"life": life, "max_life": life, "size": 30.0 if is_crit else 17.0,
+		"col": col, "rot": rng.randf() * TAU,
+	})
 
 
 func spawn_float_text(x: float, y: float, z: float, text: String, color: Color, size_px: int, vy: float, duration: float, is_important: bool = false) -> void:
