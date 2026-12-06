@@ -892,6 +892,8 @@ func collect_pickup(p: CombatState.PickupEntity) -> void:
 			AudioManager.play_pickup("gold")
 		player.spores += p.value
 		stats.spores_earned += p.value
+		if not sim_mode and fx_overlay != null:
+			fx_overlay.add_spore_flyer(Vector3(p.x, 0.35, p.z), p.tier)
 		stats.current_wave_spores += p.value
 		gain_xp(float(p.value))
 		if player.spore_burst_level > 0 and game_state == "playing":
@@ -900,7 +902,7 @@ func collect_pickup(p: CombatState.PickupEntity) -> void:
 				player.spore_burst_counter -= 8
 				weapon_system.fire_spore_burst(player.spore_burst_level)
 		if p.tier >= 2:
-			spawn_float_text(player.x, 1.75, player.z, "+%d 🍄" % p.value, Color.html("#f6e29f"), 17, 1.8, 0.55, true)
+			spawn_float_text(player.x, 1.75, player.z, "+%d спор" % p.value, Color.html("#f6e29f"), 17, 1.8, 0.55, true)
 	elif p.type == "heal":
 		if not sim_mode:
 			AudioManager.play_pickup("heal")
@@ -909,7 +911,7 @@ func collect_pickup(p: CombatState.PickupEntity) -> void:
 			stats.spores_earned += player.overheal_spores
 			stats.current_wave_spores += player.overheal_spores
 			gain_xp(float(player.overheal_spores))
-			spawn_float_text(player.x, 1.85, player.z, "+%d 🍄" % player.overheal_spores, Color.html("#f6e29f"), 18, 1.9, 0.6, true)
+			spawn_float_text(player.x, 1.85, player.z, "+%d спор" % player.overheal_spores, Color.html("#f6e29f"), 18, 1.9, 0.6, true)
 		else:
 			player.hp = minf(player.max_hp, player.hp + float(p.value))
 			spawn_float_text(player.x, 1.85, player.z, "+%d HP" % p.value, Color.html("#4ade80"), 18, 1.9, 0.6, true)
@@ -925,7 +927,7 @@ func gain_xp(amount: float) -> void:
 		player.xp_to_next = roundf(player.xp_to_next * 1.32 + 10.0)
 		if not sim_mode:
 			AudioManager.play_level_up()
-			spawn_float_text(player.x, 2.2, player.z, "LVL %d!" % player.level, Color.html("#ffd166"), 20, 2.1, 0.85, true)
+			spawn_float_text(player.x, 2.2, player.z, "УРОВЕНЬ %d!" % player.level, Color.html("#ffd166"), 20, 2.1, 0.85, true)
 
 
 func _update_fx(dt: float, march_speed: float) -> void:

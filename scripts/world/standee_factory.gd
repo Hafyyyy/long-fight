@@ -8,11 +8,7 @@ var _ring_tex: ImageTexture = null
 
 # Shared primitive meshes for low draw-call overhead on Android
 var orb_mesh: SphereMesh = null
-var ring_mesh: TorusMesh = null
 var pellet_mesh: CylinderMesh = null
-var frost_mesh: PrismMesh = null
-var saw_disk_mesh: CylinderMesh = null
-var saw_tooth_mesh: BoxMesh = null
 var enemy_bullet_mesh: SphereMesh = null
 var enemy_outline_mesh: SphereMesh = null
 var spark_mesh: BoxMesh = null
@@ -22,14 +18,6 @@ var glow_plane_mesh: PlaneMesh = null
 var ring_plane_mesh: PlaneMesh = null
 var wall_flash_quad: QuadMesh = null
 
-const SPORE_SMALL_PATHS: Array[String] = [
-	"res://assets/sprites/spore_s1.png",
-	"res://assets/sprites/spore_s2.png",
-	"res://assets/sprites/spore_s3.png",
-	"res://assets/sprites/spore_s4.png",
-]
-const SPORE_MED_PATH: String = "res://assets/sprites/spore_med.png"
-const SPORE_BIG_PATH: String = "res://assets/sprites/spore_big.png"
 const HEAL_SPRITE_PATH: String = "res://assets/sprites/pickup_heal.png"
 
 
@@ -44,29 +32,11 @@ func _init() -> void:
 	orb_mesh.radial_segments = 10
 	orb_mesh.rings = 7
 
-	ring_mesh = TorusMesh.new()
-	ring_mesh.inner_radius = 0.23
-	ring_mesh.outer_radius = 0.31
-	ring_mesh.rings = 12
-	ring_mesh.ring_segments = 6
-
 	pellet_mesh = CylinderMesh.new()
 	pellet_mesh.top_radius = 0.01
 	pellet_mesh.bottom_radius = 0.095
 	pellet_mesh.height = 0.42
 	pellet_mesh.radial_segments = 6
-
-	frost_mesh = PrismMesh.new()
-	frost_mesh.size = Vector3(0.28, 0.58, 0.24)
-
-	saw_disk_mesh = CylinderMesh.new()
-	saw_disk_mesh.top_radius = 0.42
-	saw_disk_mesh.bottom_radius = 0.42
-	saw_disk_mesh.height = 0.09
-	saw_disk_mesh.radial_segments = 12
-
-	saw_tooth_mesh = BoxMesh.new()
-	saw_tooth_mesh.size = Vector3(0.96, 0.07, 0.15)
 
 	# Priority 1 enemy threat projectile: crisp white core + crimson shell + dark outline
 	enemy_bullet_mesh = SphereMesh.new()
@@ -113,16 +83,15 @@ func _init() -> void:
 		"res://assets/sprites/enemy_charger.png",
 		"res://assets/sprites/enemy_shooter.png",
 		"res://assets/sprites/enemy_boss.png",
-		SPORE_SMALL_PATHS[0],
-		SPORE_SMALL_PATHS[1],
-		SPORE_SMALL_PATHS[2],
-		SPORE_SMALL_PATHS[3],
-		SPORE_MED_PATH,
-		SPORE_BIG_PATH,
 		HEAL_SPRITE_PATH,
 	])
 	for p: String in paths:
 		get_sprite_tex(p)
+	# bake the gold spore textures up front (drawn pixel by pixel — avoid a hitch on the first kill)
+	for v: int in range(4):
+		get_spore_tex(1, v)
+	get_spore_tex(2, 0)
+	get_spore_tex(3, 0)
 
 
 func get_sprite_tex(path: String) -> Texture2D:
@@ -300,78 +269,6 @@ func _toon_3d_mesh(mesh: Mesh, base_col: Color, emit_col: Color, emit_energy: fl
 	return mi
 
 
-# Priority 3 (MEDIUM — volumetric toon-lit 3D projectiles, intentionally calmer than Priority 1 threats)
-func build_bullet_mesh(b: CombatState.BulletEntity, dim_alpha: float = 1.0) -> Node3D:
-	var group: Node3D = Node3D.new()
-	var wid: String = b.weapon_id
-	var a_body: float = clampf(0.88 * dim_alpha, 0.45, 0.92)
-	var a_accent: float = clampf(0.68 * dim_alpha, 0.32, 0.75)
-
-	if b.is_saw or wid == "saw":
-		# Volumetric 3D beveled spinning sawblade with raised red bolt hub
-		var disk: MeshInstance3D = _toon_3d_mesh(saw_disk_mesh, Color.html("#cbd5e1"), Color.html("#94a3b8"), 0.22, a_body)
-		group.add_child(disk)
-		for t: int in range(3):
-			var tooth: MeshInstance3D = _toon_3d_mesh(saw_tooth_mesh, Color.html("#64748b"), Color.html("#94a3b8"), 0.18, a_body)
-			tooth.rotation.y = (PI / 3.0) * float(t)
-			group.add_child(tooth)
-		var hub: MeshInstance3D = _toon_3d_mesh(orb_mesh, Color.html("#ef4444"), Color.html("#f87171"), 0.40, a_body)
-		hub.scale = Vector3(0.60, 0.45, 0.60)
-		hub.position.y = 0.05
-		group.add_child(hub)
-	elif wid == "shotgun":
-		# Volumetric 3D brass-amber slug dart with glowing tip
-		var dart: MeshInstance3D = _toon_3d_mesh(pellet_mesh, Color.html("#f59e0b"), Color.html("#fbbf24"), 0.35, a_body)
-		dart.rotation.x = PI * 0.5
-		dart.scale = Vector3(1.15, 1.15, 1.15)
-		group.add_child(dart)
-		var tip: MeshInstance3D = _toon_3d_mesh(orb_mesh, Color.html("#fef3c7"), Color.html("#fde68a"), 0.45, a_accent)
-		tip.scale = Vector3(0.55, 0.55, 0.75)
-		tip.position.z = 0.14
-		group.add_child(tip)
-	elif wid == "frost" or b.slow > 0.0:
-		# Volumetric 3D faceted ice crystal spear (double-ended)
-		var shard: MeshInstance3D = _toon_3d_mesh(frost_mesh, Color.html("#38bdf8"), Color.html("#7dd3fc"), 0.42, a_body)
-		shard.rotation.x = PI * 0.5
-		shard.scale = Vector3(1.05, 1.20, 1.05)
-		group.add_child(shard)
-		var core: MeshInstance3D = _toon_3d_mesh(frost_mesh, Color.html("#e0f2fe"), Color.html("#bae6fd"), 0.50, a_accent)
-		core.rotation.x = -PI * 0.5
-		core.scale = Vector3(0.70, 0.65, 0.70)
-		core.position.z = -0.18
-		group.add_child(core)
-	elif wid == "spore_bomb":
-		# Volumetric 3D bumpy fungal spore grenade (plump orb + 4 bulbous spore pods!)
-		var body: MeshInstance3D = _toon_3d_mesh(orb_mesh, Color.html("#65a30d"), Color.html("#a3e635"), 0.35, a_body)
-		body.scale = Vector3.ONE * 1.28
-		group.add_child(body)
-		var offsets: Array[Vector3] = [
-			Vector3(0.18, 0.10, 0.0), Vector3(-0.18, 0.08, 0.0),
-			Vector3(0.0, 0.10, 0.18), Vector3(0.0, 0.18, -0.12)
-		]
-		for off: Vector3 in offsets:
-			var pod: MeshInstance3D = _toon_3d_mesh(orb_mesh, Color.html("#bef264"), Color.html("#d9f99d"), 0.45, a_body)
-			pod.scale = Vector3.ONE * 0.52
-			pod.position = off
-			group.add_child(pod)
-	elif wid == "ricochet":
-		# Volumetric 3D glossy cyan pinball sphere + tilted 3D gyro band
-		var core: MeshInstance3D = _toon_3d_mesh(orb_mesh, Color.html("#38bdf8"), Color.html("#7dd3fc"), 0.42, a_body)
-		core.scale = Vector3.ONE * 1.12
-		group.add_child(core)
-		var band: MeshInstance3D = _toon_3d_mesh(ring_mesh, Color.html("#e0f2fe"), Color.html("#38bdf8"), 0.32, a_accent)
-		band.rotation.x = 0.65
-		band.scale = Vector3.ONE * 0.96
-		group.add_child(band)
-	else:
-		var bolt: MeshInstance3D = _toon_3d_mesh(orb_mesh, b.color, b.color, 0.38, a_body)
-		group.add_child(bolt)
-
-	if b.scale_mult != 1.0:
-		group.scale = Vector3.ONE * b.scale_mult
-	return group
-
-
 # Priority 1 (MAXIMUM — menacing volumetric 3D spiked crimson plasma-spore orb, rotating in 3D!)
 func build_enemy_bullet_mesh(color: Color) -> Node3D:
 	var g: Node3D = Node3D.new()
@@ -477,28 +374,40 @@ func build_orbit_weapon_mesh(weapon_id: String, tier: int) -> Node3D:
 
 # Priority 4 (LOW — organic cartoon spore/mycelium stickers on the floor, calm until magnetized)
 func build_spore_pickup_mesh(tier: int, variant: int) -> Node3D:
-	var tex_path: String = SPORE_SMALL_PATHS[clampi(variant, 0, SPORE_SMALL_PATHS.size() - 1)]
-	var sz: float = 0.58
+	var sz: float = 0.62
 	if tier == 2:
-		tex_path = SPORE_MED_PATH
-		sz = 0.84
+		sz = 0.9
 	elif tier >= 3:
-		tex_path = SPORE_BIG_PATH
-		sz = 1.12
+		sz = 1.18
 
 	var root: Node3D = Node3D.new()
-	var tex: Texture2D = get_sprite_tex(tex_path)
+
+	# warm gold glow on the floor: loot reads as treasure, not as dirt
+	var gmat: StandardMaterial3D = StandardMaterial3D.new()
+	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gmat.albedo_texture = _soft_glow_tex
+	gmat.albedo_color = Color(1.0, 0.78, 0.25, 0.30 + 0.08 * float(tier))
+	gmat.disable_fog = true
+	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	gmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var glow: MeshInstance3D = MeshInstance3D.new()
+	glow.mesh = glow_plane_mesh
+	glow.material_override = gmat
+	glow.position = Vector3(0.0, 0.02, 0.0)
+	glow.scale = Vector3(sz * 1.7, 1.0, sz * 1.3)
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(glow)
 
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(sz, sz)
-
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_texture = tex
-	# Slightly muted while lying on the floor so loot doesn't scream louder than threats
-	mat.albedo_color = Color(0.90, 0.88, 0.84, 0.92) if tier == 1 else (Color(0.96, 0.94, 0.90, 0.96) if tier == 2 else Color.WHITE)
+	mat.albedo_texture = get_spore_tex(tier, variant)
+	mat.albedo_color = Color.WHITE
+	mat.disable_fog = true # fog turned the gold into mud
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.35
+	mat.alpha_scissor_threshold = 0.5
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
@@ -506,25 +415,9 @@ func build_spore_pickup_mesh(tier: int, variant: int) -> Node3D:
 	card.mesh = quad
 	card.material_override = mat
 	card.rotation.x = -0.78 # Tilted toward camera, hugs the floor low
-	card.position = Vector3(0.0, sz * 0.32, 0.0)
+	card.position = Vector3(0.0, sz * 0.36, 0.0)
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(card)
-
-	# Subtle dark contact shadow under medium/large clusters
-	if tier >= 2:
-		var smat: StandardMaterial3D = StandardMaterial3D.new()
-		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		smat.albedo_texture = _shadow_disc_tex
-		smat.albedo_color = Color(0.02, 0.02, 0.03, 0.36)
-		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		smat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		var sh: MeshInstance3D = MeshInstance3D.new()
-		sh.mesh = glow_plane_mesh
-		sh.material_override = smat
-		sh.position = Vector3(0.0, 0.02, 0.0)
-		sh.scale = Vector3(sz * 0.9, 1.0, sz * 0.7)
-		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(sh)
 
 	root.set_meta("pickup_mat", mat)
 	root.set_meta("pickup_card", card)
@@ -569,7 +462,7 @@ func set_pickup_highlight(pickup_mesh: Node3D, highlighted: bool) -> void:
 		return
 	var mat: StandardMaterial3D = pickup_mesh.get_meta("pickup_mat") as StandardMaterial3D
 	if mat != null:
-		mat.albedo_color = Color(1.18, 1.15, 1.05, 1.0) if highlighted else Color(0.92, 0.90, 0.86, 0.94)
+		mat.albedo_color = Color(1.15, 1.12, 1.05, 1.0) if highlighted else Color.WHITE
 
 
 func make_floor_ring(radius: float, color: Color, opacity: float = 0.8, additive: bool = false) -> MeshInstance3D:
@@ -634,3 +527,120 @@ func _create_ring_tex(size: int, inner_r: float, outer_r: float) -> ImageTexture
 				a = clampf(1.0 - absf(d - mid) / maxf(0.001, hw) * 0.45, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
 	return ImageTexture.create_from_image(img)
+
+
+# =========================================================================
+# GOLD SPORE TEXTURES — drawn in code in the flat ink style of the UI:
+# gold body with a top-light gradient, thick ink rim, speckles, white glint.
+# tier 1: one spore (4 speckle variants) · tier 2: cluster of three ·
+# tier 3: a big spore with two little ones and a star.
+# =========================================================================
+const SPORE_LIGHT: Color = Color("#ffe887")
+const SPORE_DARK: Color = Color("#f0a21a")
+const SPORE_SPECK: Color = Color("#c77d0e")
+const SPORE_INK: Color = Color("#15110e")
+
+
+func get_spore_tex(tier: int, variant: int) -> Texture2D:
+	var key: String = "spore_%d_%d" % [tier, variant if tier == 1 else 0]
+	if not _tex_cache.has(key):
+		_tex_cache[key] = _make_spore_tex(tier, variant)
+	return _tex_cache[key] as Texture2D
+
+
+func _make_spore_tex(tier: int, variant: int) -> Texture2D:
+	const S: int = 128
+	var img: Image = Image.create(S, S, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 900 + tier * 17 + variant
+	if tier <= 1:
+		_paint_spore(img, Vector2(64, 66), 38.0, rng)
+	elif tier == 2:
+		_paint_spore(img, Vector2(64, 40), 27.0, rng)
+		_paint_spore(img, Vector2(38, 82), 28.0, rng)
+		_paint_spore(img, Vector2(90, 84), 27.0, rng)
+	else:
+		# little ones on a diagonal behind the big one (side by side on top read as ears)
+		_paint_spore(img, Vector2(104, 36), 16.0, rng)
+		_paint_spore(img, Vector2(24, 100), 15.0, rng)
+		_paint_spore(img, Vector2(62, 66), 42.0, rng)
+		_paint_star(img, Vector2(24, 26), 14.0)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _paint_spore(img: Image, c: Vector2, r: float, rng: RandomNumberGenerator) -> void:
+	var ow: float = maxf(4.0, r * 0.19)
+	# hard ink shadow, then rim, then the gold body
+	_paint_disc(img, c + Vector2(r * 0.08, r * 0.14), r + ow, SPORE_INK)
+	_paint_disc(img, c, r + ow, SPORE_INK)
+	var x0: int = int(c.x - r - 1.0)
+	var x1: int = int(c.x + r + 1.0)
+	var y0: int = int(c.y - r - 1.0)
+	var y1: int = int(c.y + r + 1.0)
+	for y: int in range(maxi(0, y0), mini(img.get_height(), y1 + 1)):
+		var g: float = clampf((float(y) - (c.y - r)) / (2.0 * r), 0.0, 1.0)
+		var col: Color = SPORE_LIGHT.lerp(SPORE_DARK, g * g * 0.9 + g * 0.1)
+		for x: int in range(maxi(0, x0), mini(img.get_width(), x1 + 1)):
+			var d: float = Vector2(float(x) + 0.5, float(y) + 0.5).distance_to(c)
+			var cov: float = clampf(r - d + 0.5, 0.0, 1.0)
+			if cov > 0.0:
+				_blend_px(img, x, y, col, cov)
+	# speckles on the lower half
+	for i: int in range(3):
+		var ang: float = rng.randf_range(0.2, PI - 0.2)
+		var dist: float = rng.randf_range(0.3, 0.62) * r
+		_paint_disc(img, c + Vector2(cos(ang), sin(ang)) * dist, r * rng.randf_range(0.08, 0.13), SPORE_SPECK)
+	# glint
+	_paint_ellipse(img, c + Vector2(-r * 0.36, -r * 0.4), Vector2(r * 0.26, r * 0.17), Color(1, 1, 1, 0.95))
+
+
+func _paint_star(img: Image, c: Vector2, r: float) -> void:
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i: int in range(8):
+		var ang: float = -PI * 0.5 + TAU * float(i) / 8.0
+		pts.append(c + Vector2(cos(ang), sin(ang)) * (r if i % 2 == 0 else r * 0.34))
+	var outer: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in pts:
+		outer.append(c + (p - c) * 1.35)
+	_paint_poly(img, outer, SPORE_INK)
+	_paint_poly(img, pts, Color.WHITE)
+
+
+func _paint_disc(img: Image, c: Vector2, r: float, col: Color) -> void:
+	for y: int in range(maxi(0, int(c.y - r - 1.0)), mini(img.get_height(), int(c.y + r + 2.0))):
+		for x: int in range(maxi(0, int(c.x - r - 1.0)), mini(img.get_width(), int(c.x + r + 2.0))):
+			var d: float = Vector2(float(x) + 0.5, float(y) + 0.5).distance_to(c)
+			var cov: float = clampf(r - d + 0.5, 0.0, 1.0)
+			if cov > 0.0:
+				_blend_px(img, x, y, col, cov)
+
+
+func _paint_ellipse(img: Image, c: Vector2, rad: Vector2, col: Color) -> void:
+	for y: int in range(maxi(0, int(c.y - rad.y - 1.0)), mini(img.get_height(), int(c.y + rad.y + 2.0))):
+		for x: int in range(maxi(0, int(c.x - rad.x - 1.0)), mini(img.get_width(), int(c.x + rad.x + 2.0))):
+			var q: Vector2 = Vector2((float(x) + 0.5 - c.x) / rad.x, (float(y) + 0.5 - c.y) / rad.y)
+			var cov: float = clampf((1.0 - q.length()) * minf(rad.x, rad.y) + 0.5, 0.0, 1.0)
+			if cov > 0.0:
+				_blend_px(img, x, y, col, cov)
+
+
+func _paint_poly(img: Image, pts: PackedVector2Array, col: Color) -> void:
+	var rect: Rect2 = Rect2(pts[0], Vector2.ZERO)
+	for p: Vector2 in pts:
+		rect = rect.expand(p)
+	for y: int in range(maxi(0, int(rect.position.y)), mini(img.get_height(), int(rect.end.y) + 1)):
+		for x: int in range(maxi(0, int(rect.position.x)), mini(img.get_width(), int(rect.end.x) + 1)):
+			# 2x2 supersampling for a soft edge
+			var hits: int = 0
+			for s: Vector2 in [Vector2(0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, 0.75), Vector2(0.75, 0.75)]:
+				if Geometry2D.is_point_in_polygon(Vector2(float(x), float(y)) + s, pts):
+					hits += 1
+			if hits > 0:
+				_blend_px(img, x, y, col, float(hits) / 4.0)
+
+
+func _blend_px(img: Image, x: int, y: int, col: Color, cov: float) -> void:
+	var src: Color = Color(col.r, col.g, col.b, col.a * cov)
+	img.set_pixel(x, y, img.get_pixel(x, y).blend(src))

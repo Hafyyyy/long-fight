@@ -942,7 +942,9 @@ func update_pickups(dt: float, march_speed: float, vacuum_all: bool = false) -> 
 		if is_instance_valid(p.mesh):
 			var hop_y: float = sin((p.pop_timer / 0.22) * PI) * 0.42 if p.pop_timer > 0.0 else 0.0
 			var pulse: float = 1.0 + (sin(ctx.stats.time_played * 4.5 + p.bob_phase) * 0.05 if p.tier >= 3 else 0.0)
-			p.mesh.position = Vector3(p.x, 0.08 + hop_y, p.z)
+			# idle spores bob gently so loot on the floor reads as alive, not litter
+			var bob: float = 0.0 if p.magnetized else (sin(ctx.stats.time_played * 3.2 + p.bob_phase) + 1.0) * 0.05
+			p.mesh.position = Vector3(p.x, 0.08 + hop_y + bob, p.z)
 			p.mesh.scale = p.mesh.scale.lerp(Vector3.ONE * pulse, clampf(dt * 10.0, 0.0, 1.0))
 
 		if d < player.radius + p.radius + (0.45 if vacuum_all else 0.24):

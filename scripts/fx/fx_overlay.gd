@@ -14,7 +14,8 @@ func _ready() -> void:
 	_rng.randomize()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_update_flyers(delta)
 	queue_redraw()
 
 
@@ -33,18 +34,9 @@ func _draw() -> void:
 	var h: float = sz.y
 	var font: Font = InkTheme.bold() # damage numbers in the same hand-lettered family as the UI
 
-	# 1. Softened Player Projectile Trails (Priority 3 — dynamically dimmed when >24 bullets)
-	var b_count: int = ctx.bullets.size()
-	var trail_dim: float = 1.0 if b_count <= 24 else clampf(1.0 - float(b_count - 24) * 0.025, 0.32, 1.0)
-	var trail_len: float = 0.030 * (0.65 if b_count > 24 else 1.0)
-	for b: CombatState.BulletEntity in ctx.bullets:
-		var p_head: Dictionary = _project(Vector3(b.x, 0.62, b.z))
-		var p_tail: Dictionary = _project(Vector3(b.x - b.vx * trail_len, 0.62, b.z - b.vz * trail_len))
-		if not bool(p_head["visible"]) or not bool(p_tail["visible"]):
-			continue
-		var col: Color = b.color
-		col.a = 0.34 * trail_dim
-		draw_line(p_head["pos"] as Vector2, p_tail["pos"] as Vector2, col, (4.5 if b.is_saw else 2.6) * trail_dim, true)
+	# 1. Player projectiles (ink drawings) and spore glints / pickup flyers
+	_draw_bullets()
+	_draw_spore_fx()
 
 	# 1b. Subtle glowing pull thread when spores are actively magnetized / end-of-wave vacuumed
 	if ctx.player != null:
@@ -207,3 +199,252 @@ func _draw_star(c: Vector2, r: float, rot: float, col: Color, a: float) -> void:
 	draw_colored_polygon(pts, Color(col, a))
 	pts.append(pts[0])
 	draw_polyline(pts, Color(InkTheme.INK, a), 2.5, true)
+
+
+# =========================================================================
+# PLAYER PROJECTILES — flat ink drawings (same language as heroes and UI):
+# bright fill, thick ink rim, white glint, tapered comet tail in the weapon
+# colour. Drawn here instead of as 3D meshes so they stay crisp at any size.
+# =========================================================================
+const BULLET_FILL: Dictionary = {
+	"ricochet": Color("#5fd4ff"),
+	"shotgun": Color("#ffab2e"),
+	"frost": Color("#c4f1ff"),
+	"saw": Color("#e3e8ee"),
+	"spore_bomb": Color("#9be15d"),
+}
+const BULLET_TAIL: Dictionary = {
+	"ricochet": Color("#2fa8e0"),
+	"shotgun": Color("#ff7a1a"),
+	"frost": Color("#5cc8f0"),
+	"saw": Color("#9aa6b4"),
+	"spore_bomb": Color("#6cbf2e"),
+}
+
+
+func _draw_bullets() -> void:
+	var n: int = ctx.bullets.size()
+	var dim: float = 1.0 if n <= 24 else clampf(1.0 - float(n - 24) * 0.02, 0.55, 1.0)
+	var t: float = float(Time.get_ticks_msec()) / 1000.0
+	for b: CombatState.BulletEntity in ctx.bullets:
+		var head3: Vector3 = Vector3(b.x, 0.62, b.z)
+		var ph: Dictionary = _project(head3)
+		if not bool(ph["visible"]):
+			continue
+		var c: Vector2 = ph["pos"] as Vector2
+		var px: Dictionary = _project(head3 + Vector3(1.0, 0.0, 0.0))
+		var k: float = ((px["pos"] as Vector2) - c).length() * b.scale_mult # px per world unit
+		var spd: float = Vector2(b.vx, b.vz).length()
+		var dir: Vector2 = Vector2(0, -1)
+		if spd > 0.01:
+			var pt: Dictionary = _project(head3 + Vector3(b.vx, 0.0, b.vz) / spd * 0.5)
+			var d: Vector2 = (pt["pos"] as Vector2) - c
+			if d.length() > 0.01:
+				dir = d.normalized()
+		var wid: String = b.weapon_id
+		if b.is_saw:
+			wid = "saw"
+		var fill: Color = BULLET_FILL.get(wid, b.color) as Color
+		var tail_col: Color = BULLET_TAIL.get(wid, b.color.darkened(0.2)) as Color
+		# bounce squash: flatten along the flight direction for a moment
+		var sq: float = b.bounce_squash * 0.3
+
+		match wid:
+			"ricochet":
+				var r: float = 0.21 * k
+				_tail(c, dir, r * 0.95, r * 4.2, tail_col, dim)
+				_blob(c, r, dir, sq, fill, dim)
+			"shotgun":
+				var r: float = 0.13 * k
+				_tail(c, dir, r * 0.9, r * 4.6, tail_col, dim)
+				_blob(c, r, dir, sq, fill, dim)
+			"frost":
+				_tail(c, dir, 0.08 * k, 0.75 * k, tail_col, dim * 0.8)
+				_shard(c, dir, k, fill, dim)
+			"saw":
+				_saw(c, 0.42 * k, t * 14.0, fill, dim)
+			"spore_bomb":
+				var r: float = 0.25 * k
+				_tail(c, dir, r * 0.7, r * 2.6, tail_col, dim * 0.8)
+				_bomb(c, r, t, fill, dim)
+			_:
+				var r: float = 0.19 * k
+				_tail(c, dir, r * 0.9, r * 3.6, tail_col, dim)
+				_blob(c, r, dir, sq, fill, dim)
+
+
+## Comet tail behind the head: narrows and fades out to nothing (no rim — keeps it light).
+func _tail(c: Vector2, dir: Vector2, half_w: float, length: float, col: Color, a: float) -> void:
+	if half_w < 0.6 or length < 2.0:
+		return
+	var perp: Vector2 = dir.orthogonal()
+	var pts: PackedVector2Array = PackedVector2Array([
+		c + perp * half_w,
+		c - dir * length * 0.45 + perp * half_w * 0.55,
+		c - dir * length,
+		c - dir * length * 0.45 - perp * half_w * 0.55,
+		c - perp * half_w,
+	])
+	var head: Color = Color(col, 0.6 * a)
+	var mid: Color = Color(col, 0.3 * a)
+	var tip: Color = Color(col, 0.0)
+	draw_polygon(pts, PackedColorArray([head, mid, tip, mid, head]))
+
+
+## Round ink ball: hard shadow, fill, rim, glint. `sq` squashes it along `dir`.
+func _blob(c: Vector2, r: float, dir: Vector2, sq: float, fill: Color, a: float) -> void:
+	if r < 1.0:
+		return
+	var pts: PackedVector2Array = PackedVector2Array()
+	var perp: Vector2 = dir.orthogonal()
+	for i: int in range(20):
+		var ang: float = TAU * float(i) / 20.0
+		pts.append(c + dir * cos(ang) * r * (1.0 - sq) + perp * sin(ang) * r * (1.0 + sq * 0.6))
+	var sh: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in pts:
+		sh.append(p + Vector2(1.5, 2.5))
+	draw_colored_polygon(sh, Color(InkTheme.INK, 0.8 * a))
+	draw_colored_polygon(pts, Color(fill, a))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(InkTheme.INK, a), maxf(1.8, r * 0.24), true)
+	draw_circle(c + Vector2(-r * 0.34, -r * 0.36), r * 0.26, Color(1, 1, 1, 0.9 * a))
+
+
+## Ice shard: long diamond pointing along the flight, light inner facet.
+func _shard(c: Vector2, dir: Vector2, k: float, fill: Color, a: float) -> void:
+	if k < 4.0:
+		return
+	var perp: Vector2 = dir.orthogonal()
+	var tip: Vector2 = c + dir * 0.42 * k
+	var back: Vector2 = c - dir * 0.26 * k
+	var wing: float = 0.12 * k
+	var pts: PackedVector2Array = PackedVector2Array([tip, c + perp * wing, back, c - perp * wing])
+	var sh: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in pts:
+		sh.append(p + Vector2(1.5, 2.5))
+	draw_colored_polygon(sh, Color(InkTheme.INK, 0.8 * a))
+	draw_colored_polygon(pts, Color(fill, a))
+	draw_colored_polygon(PackedVector2Array([tip, c + perp * wing * 0.15, c - perp * wing * 0.7]), Color(1, 1, 1, 0.85 * a))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(InkTheme.INK, a), maxf(1.8, k * 0.05), true)
+
+
+## Cartoon sawblade: toothed disc spinning, red hub.
+func _saw(c: Vector2, r: float, rot: float, fill: Color, a: float) -> void:
+	if r < 2.0:
+		return
+	var pts: PackedVector2Array = PackedVector2Array()
+	var teeth: int = 10
+	for i: int in range(teeth * 2):
+		var ang: float = rot + TAU * float(i) / float(teeth * 2)
+		pts.append(c + Vector2(cos(ang), sin(ang)) * (r if i % 2 == 0 else r * 0.78))
+	var sh: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in pts:
+		sh.append(p + Vector2(2.0, 3.0))
+	draw_colored_polygon(sh, Color(InkTheme.INK, 0.8 * a))
+	draw_colored_polygon(pts, Color(fill, a))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(InkTheme.INK, a), maxf(2.0, r * 0.1), true)
+	draw_arc(c, r * 0.55, rot, rot + PI * 0.7, 10, Color(1, 1, 1, 0.8 * a), maxf(1.5, r * 0.08), true)
+	draw_circle(c, r * 0.26, Color(InkTheme.INK, a))
+	draw_circle(c, r * 0.18, Color(InkTheme.BLOOD, a))
+
+
+## Spore bomb: lumpy green pod with darker spots and a flickering fuse spark.
+func _bomb(c: Vector2, r: float, t: float, fill: Color, a: float) -> void:
+	draw_circle(c + Vector2(1.5, 2.5), r, Color(InkTheme.INK, 0.8 * a))
+	draw_circle(c, r, Color(fill, a))
+	var spot: Color = Color(fill.darkened(0.3), a)
+	draw_circle(c + Vector2(r * 0.35, r * 0.25), r * 0.2, spot)
+	draw_circle(c + Vector2(-r * 0.3, r * 0.4), r * 0.14, spot)
+	draw_circle(c + Vector2(r * 0.05, -r * 0.05), r * 0.1, spot)
+	draw_arc(c, r, 0.0, TAU, 20, Color(InkTheme.INK, a), maxf(1.8, r * 0.2), true)
+	draw_circle(c + Vector2(-r * 0.34, -r * 0.36), r * 0.22, Color(1, 1, 1, 0.85 * a))
+	var fuse: Vector2 = c + Vector2(r * 0.55, -r * 0.95)
+	draw_line(c + Vector2(r * 0.3, -r * 0.8), fuse, Color(InkTheme.INK, a), maxf(1.5, r * 0.14), true)
+	var flick: float = 0.75 + 0.35 * sin(t * 40.0)
+	_spark(fuse, r * 0.42 * flick, t * 6.0, InkTheme.GOLD, a)
+
+
+## Small 4-point sparkle (fuse spark, spore glints).
+func _spark(c: Vector2, r: float, rot: float, col: Color, a: float) -> void:
+	if r < 1.0:
+		return
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i: int in range(8):
+		var ang: float = rot + TAU * float(i) / 8.0
+		pts.append(c + Vector2(cos(ang), sin(ang)) * (r if i % 2 == 0 else r * 0.3))
+	draw_colored_polygon(pts, Color(col, a))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(InkTheme.INK, a), 1.5, true)
+
+
+# =========================================================================
+# SPORES — glints on the floor and the "fly into the counter" on pickup
+# =========================================================================
+var _flyers: Array[Dictionary] = [] # {from: Vector2, age: float, dur: float, r: float, ctrl: Vector2}
+
+
+## Called by main when a spore is collected: a little gold spore leaves the
+## pickup spot and arcs into the spore badge in the top-left corner.
+func add_spore_flyer(world_pos: Vector3, tier: int) -> void:
+	var p: Dictionary = _project(world_pos)
+	if not bool(p["visible"]):
+		return
+	if _flyers.size() >= 24:
+		_flyers.remove_at(0)
+	var from: Vector2 = p["pos"] as Vector2
+	_flyers.append({
+		"from": from,
+		"ctrl": from + Vector2(_rng.randf_range(-90.0, 90.0), -_rng.randf_range(60.0, 160.0)),
+		"age": 0.0,
+		"dur": _rng.randf_range(0.38, 0.5),
+		"r": 7.0 + 2.5 * float(tier),
+	})
+
+
+func _spore_target() -> Vector2:
+	var hud: Node = ctx.get("hud")
+	if hud != null:
+		var box: Control = hud.get("_spores_box") as Control
+		if box != null and box.is_visible_in_tree():
+			return box.get_global_rect().get_center()
+	return Vector2(54, 54)
+
+
+func _update_flyers(dt: float) -> void:
+	for i: int in range(_flyers.size() - 1, -1, -1):
+		var f: Dictionary = _flyers[i]
+		f["age"] = float(f["age"]) + dt
+		if float(f["age"]) >= float(f["dur"]):
+			_flyers.remove_at(i)
+
+
+func _draw_spore_fx() -> void:
+	var t: float = float(Time.get_ticks_msec()) / 1000.0
+	# glints: every spore flashes a tiny sparkle now and then, out of sync
+	for pk: CombatState.PickupEntity in ctx.pickups:
+		if pk.type != "spore":
+			continue
+		var cyc: float = fmod(t * 0.55 + pk.bob_phase / TAU, 1.0)
+		if cyc > 0.16:
+			continue
+		var p: Dictionary = _project(Vector3(pk.x, 0.45 + 0.1 * float(pk.tier), pk.z))
+		if not bool(p["visible"]):
+			continue
+		var s: float = sin(cyc / 0.16 * PI)
+		var off: Vector2 = Vector2(6.0 + 3.0 * float(pk.tier), -4.0 - 3.0 * float(pk.tier))
+		_spark((p["pos"] as Vector2) + off, (5.0 + 2.0 * float(pk.tier)) * s, t * 2.0, Color.WHITE, 1.0)
+
+	if _flyers.is_empty():
+		return
+	var target: Vector2 = _spore_target()
+	for f: Dictionary in _flyers:
+		var k: float = clampf(float(f["age"]) / float(f["dur"]), 0.0, 1.0)
+		var e: float = k * k * (3.0 - 2.0 * k) # smoothstep: quick start, soft landing
+		var a: Vector2 = f["from"] as Vector2
+		var b: Vector2 = f["ctrl"] as Vector2
+		var pos: Vector2 = a.lerp(b, e).lerp(b.lerp(target, e), e)
+		var pop: float = 1.0 + 0.5 * maxf(0.0, 1.0 - k / 0.18) # pops on pickup
+		var r: float = float(f["r"]) * pop * lerpf(1.0, 0.6, k)
+		_blob(pos, r, Vector2(0, -1), 0.0, InkTheme.GOLD, 1.0)

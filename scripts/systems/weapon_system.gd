@@ -384,13 +384,7 @@ func fire_weapon(w_slot: CombatState.WeaponSlot) -> bool:
 
 
 func spawn_bullet(b: CombatState.BulletEntity) -> void:
-	if not ctx.sim_mode:
-		# Dynamic dimming if many player bullets are already on screen (Priority 3)
-		var dim: float = 1.0 if ctx.bullets.size() <= 24 else clampf(1.0 - float(ctx.bullets.size() - 24) * 0.02, 0.55, 1.0)
-		b.mesh = ctx.factory.build_bullet_mesh(b, dim)
-		b.mesh.position = Vector3(b.x, 0.62, b.z)
-		b.mesh.rotation.y = atan2(b.vx, b.vz)
-		ctx.dynamic_root.add_child(b.mesh)
+	# Player projectiles have no 3D mesh: FXOverlay draws them in the flat ink style.
 	ctx.bullets.append(b)
 
 
