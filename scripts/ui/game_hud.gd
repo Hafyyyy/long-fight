@@ -40,7 +40,7 @@ var _lbl_timer: Label = null
 var _last_secs: int = -1
 var _weapons_box: HBoxContainer = null
 var _weapons_sig: String = ""
-var _btn_mute: Button = null
+var _btn_mute: InkBox = null
 var _lbl_boss_name: Label = null
 var _boss_fill: ColorRect = null
 var _hp_orb: HpOrb = null
@@ -48,34 +48,45 @@ var _lbl_lvl: Label = null
 var _xp_fill: ColorRect = null
 var _last_spores: int = -1
 
-# Start / Character Select screen
+# --- Start Screen ---
 var _screen_start: Control = null
 var _selected_char_id: String = "ricochet_master"
-var _char_buttons: Dictionary = {} # char_id -> Button
-var _char_preview_tex: TextureRect = null
-var _char_detail_title: Label = null
-var _char_detail_weapon: Label = null
-var _char_detail_pros: Label = null
-var _char_detail_cons: Label = null
+var _char_buttons: Dictionary = {} # char_id -> InkBox
+var _hero_holder: Control = null
+var _hero_sprite: TextureRect = null
+var _char_name: Label = null
+var _char_sub: Label = null
+var _char_weapon_art: TextureRect = null
+var _char_weapon_name: Label = null
+var _char_pros: Label = null
+var _char_cons: Label = null
+var _char_card: InkBox = null
 
-# Level-Up modal (hero stats only)
+# --- Level Up Screen ---
 var _screen_level_up: Control = null
 var _lvl_title: Label = null
 var _lvl_sub: Label = null
 var _lvl_list: VBoxContainer = null
-var _btn_lvl_reroll: Button = null
+var _lvl_reroll: InkBox = null
+var _lvl_reroll_ok: bool = false
+var _lvl_was_open: bool = false
 
 # Shop screen («Список» layout — see scripts/ui/shop_screen.gd)
 var _screen_shop: ShopScreen = null
 var _safe_top: float = 14.0
 var _safe_bottom: float = 16.0
 
-# Pause & End modals
+# --- Pause & End Screens ---
 var _screen_pause: Control = null
 var _screen_end: Control = null
-var _end_badge: Label = null
+var _end_stamp: InkBox = null
+var _end_stamp_lbl: Label = null
 var _end_title: Label = null
-var _end_summary: Label = null
+var _end_hero: TextureRect = null
+var _end_rows: VBoxContainer = null
+var _end_arsenal: HBoxContainer = null
+var _end_anim: Array[Control] = []
+var _last_player: CombatState.PlayerState = null
 
 
 func _ready() -> void:
@@ -98,28 +109,81 @@ func _connect_bus() -> void:
 
 func show_start_screen() -> void:
 	_set_hud_visible(false)
-	_screen_start.visible = true
 	_screen_level_up.visible = false
 	_screen_shop.visible = false
-	_screen_pause.visible = false
-	_screen_end.visible = false
+	_hide_screen(_screen_pause)
+	_hide_screen(_screen_end)
 	_boss_bar_wrap.visible = false
 	_select_character(_selected_char_id)
+	if not _screen_start.visible:
+		_show_screen(_screen_start)
+		var i: int = 0
+		for cid: String in _char_buttons.keys():
+			InkTheme.anim_in(_char_buttons[cid] as Control, 0.12 + 0.05 * float(i))
+			i += 1
+		InkTheme.anim_in(_char_card, 0.08, "fade")
 
 
 func show_gameplay_hud() -> void:
-	_screen_start.visible = false
-	_screen_level_up.visible = false
+	_hide_screen(_screen_start)
+	_hide_screen(_screen_level_up)
 	_screen_shop.visible = false
-	_screen_pause.visible = false
-	_screen_end.visible = false
+	_hide_screen(_screen_pause)
+	_hide_screen(_screen_end)
+	_lvl_was_open = false
 	_set_hud_visible(true)
 
 
 func hide_modals() -> void:
-	_screen_level_up.visible = false
+	_hide_screen(_screen_level_up)
+	_lvl_was_open = false
 	_screen_shop.visible = false
-	_screen_pause.visible = false
+	_hide_screen(_screen_pause)
+
+
+## Screens fade in/out instead of popping. A screen that is fading out
+## no longer catches taps, so the next one is usable right away.
+func _show_screen(s: Control) -> void:
+	_kill_fade(s)
+	_set_tree_input(s, true)
+	if s.visible and s.modulate.a >= 0.99:
+		return
+	if not s.visible:
+		s.modulate.a = 0.0
+		s.visible = true
+	var tw: Tween = s.create_tween()
+	tw.tween_property(s, "modulate:a", 1.0, 0.18)
+	s.set_meta("fade_tw", tw)
+
+
+func _hide_screen(s: Control) -> void:
+	_kill_fade(s)
+	if not s.visible:
+		return
+	_set_tree_input(s, false)
+	var tw: Tween = s.create_tween()
+	tw.tween_property(s, "modulate:a", 0.0, 0.14)
+	tw.tween_callback(func() -> void:
+		s.visible = false
+		s.modulate.a = 1.0
+	)
+	s.set_meta("fade_tw", tw)
+
+
+func _kill_fade(s: Control) -> void:
+	if s.has_meta("fade_tw"):
+		var tw: Tween = s.get_meta("fade_tw") as Tween
+		if tw != null and tw.is_valid():
+			tw.kill()
+		s.remove_meta("fade_tw")
+
+
+## While a screen fades out its backdrop lets taps through to what is under it.
+func _set_tree_input(s: Control, on: bool) -> void:
+	for ch: Node in s.get_children():
+		var c: ColorRect = ch as ColorRect
+		if c != null:
+			c.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
 
 
 func _set_hud_visible(v: bool) -> void:
@@ -132,6 +196,7 @@ func _on_hud_updated(player_state: Variant, room_state: Variant) -> void:
 	var r: CombatState.RoomState = room_state as CombatState.RoomState
 	if p == null:
 		return
+	_last_player = p
 	_lbl_spores.text = str(p.spores)
 	if _last_spores >= 0 and p.spores != _last_spores:
 		_bump(_spores_box, 1.12)
@@ -244,99 +309,6 @@ func _ink_tag(text: String, bg: Color, fg: Color, font_size: int) -> PanelContai
 	return pc
 
 
-func _on_level_up_modal(title: String, subtitle: String, options: Array, reroll_cost: int, can_reroll: bool) -> void:
-	_screen_shop.visible = false
-	_lvl_title.text = title
-	_lvl_sub.text = subtitle
-	_btn_lvl_reroll.text = "🎲 Реролл (%d 🍄)" % reroll_cost
-	_btn_lvl_reroll.disabled = not can_reroll
-
-	for ch: Node in _lvl_list.get_children():
-		ch.queue_free()
-
-	for i: int in range(options.size()):
-		var opt: Dictionary = options[i] as Dictionary
-		var tier: int = int(opt.get("tier", 1))
-		var border: Color = GameData.get_tier_color(tier)
-		var bg: Color = Color(0.11, 0.08, 0.11, 0.96)
-		if tier == 2:
-			bg = Color(0.08, 0.11, 0.17, 0.96)
-		elif tier == 3:
-			bg = Color(0.15, 0.08, 0.20, 0.96)
-		elif tier >= 4:
-			bg = Color(0.18, 0.13, 0.06, 0.96)
-
-		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(0, 82)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_stylebox_override("normal", _make_box(bg, border, 12, 2))
-		btn.add_theme_stylebox_override("hover", _make_box(bg.lightened(0.08), border.lightened(0.15), 12, 2))
-		btn.add_theme_stylebox_override("pressed", _make_box(bg.darkened(0.1), border, 12, 2))
-
-		var pad: MarginContainer = MarginContainer.new()
-		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pad.add_theme_constant_override("margin_left", 12)
-		pad.add_theme_constant_override("margin_right", 12)
-		pad.add_theme_constant_override("margin_top", 8)
-		pad.add_theme_constant_override("margin_bottom", 8)
-		btn.add_child(pad)
-
-		var hbox: HBoxContainer = HBoxContainer.new()
-		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.add_theme_constant_override("separation", 10)
-		pad.add_child(hbox)
-
-		var icon_lbl: Label = Label.new()
-		icon_lbl.text = String(opt.get("icon", "⭐"))
-		icon_lbl.custom_minimum_size = Vector2(36, 0)
-		icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		icon_lbl.add_theme_font_size_override("font_size", 24)
-		icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.add_child(icon_lbl)
-
-		var body: VBoxContainer = VBoxContainer.new()
-		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		body.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		body.add_theme_constant_override("separation", 3)
-		hbox.add_child(body)
-
-		var top_row: HBoxContainer = HBoxContainer.new()
-		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		body.add_child(top_row)
-
-		var name_lbl: Label = Label.new()
-		name_lbl.text = String(opt.get("name", ""))
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.add_theme_font_size_override("font_size", 15)
-		name_lbl.add_theme_color_override("font_color", Color.WHITE)
-		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_row.add_child(name_lbl)
-
-		var tag_lbl: Label = Label.new()
-		tag_lbl.text = String(opt.get("tag", ""))
-		tag_lbl.add_theme_font_size_override("font_size", 11)
-		tag_lbl.add_theme_color_override("font_color", border)
-		tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_row.add_child(tag_lbl)
-
-		var desc_lbl: Label = Label.new()
-		desc_lbl.text = String(opt.get("desc", ""))
-		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.add_theme_font_size_override("font_size", 12)
-		desc_lbl.add_theme_color_override("font_color", Color(0.86, 0.86, 0.90))
-		desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		body.add_child(desc_lbl)
-
-		var captured_i: int = i
-		btn.pressed.connect(func() -> void: level_up_chosen.emit(captured_i))
-		_lvl_list.add_child(btn)
-
-	_screen_level_up.visible = true
-
-
 func _on_shop_updated(wave_completed: int, next_wave: int, player_state: Variant, offers: Array, reroll_cost: int, can_reroll: bool) -> void:
 	_screen_level_up.visible = false
 	var p: CombatState.PlayerState = player_state as CombatState.PlayerState
@@ -345,44 +317,218 @@ func _on_shop_updated(wave_completed: int, next_wave: int, player_state: Variant
 	_screen_shop.update_shop(wave_completed, next_wave, p, offers, reroll_cost, can_reroll)
 
 
+const STAT_COLORS: Dictionary = {
+	"max_hp": Color("#ff8a8a"),
+	"armor": Color("#9fc6e8"),
+	"regen": Color("#a8e05f"),
+	"move_speed": Color("#7fd4f5"),
+	"damage": Color("#ff9a4d"),
+	"attack_speed": Color("#ffcf3a"),
+	"crit": Color("#ff7fb0"),
+	"harvest": Color("#e8c26a"),
+	"luck": Color("#b9e87a"),
+}
+
+
+func _on_level_up_modal(title: String, subtitle: String, options: Array, reroll_cost: int, can_reroll: bool) -> void:
+	_screen_shop.visible = false
+	_lvl_title.text = title
+	_lvl_sub.text = subtitle
+	_lvl_reroll_ok = can_reroll
+	(_lvl_reroll.get_meta("sub") as Label).text = "%d спор" % reroll_cost
+	_lvl_reroll.modulate.a = 1.0 if can_reroll else 0.45
+
+	for ch: Node in _lvl_list.get_children():
+		ch.queue_free()
+
+	for i: int in range(options.size()):
+		var opt: Dictionary = options[i] as Dictionary
+		var card: InkBox = _level_card(opt)
+		var captured_i: int = i
+		InkTheme.tappable(card, func() -> void: level_up_chosen.emit(captured_i))
+		_lvl_list.add_child(card)
+		InkTheme.anim_in(card, 0.06 + 0.07 * float(i))
+
+	if not _lvl_was_open:
+		_show_screen(_screen_level_up)
+		InkTheme.anim_in(_lvl_title, 0.0)
+	_lvl_was_open = true
+
+
+func _level_card(opt: Dictionary) -> InkBox:
+	var tier: int = int(opt.get("tier", 1))
+	var card: InkBox = InkTheme.box(InkTheme.PAPER, Vector2(0, 112))
+	card.tier = tier
+	card.pad = Vector4(18, 12, 18, 12) if tier <= 1 else Vector4(22, 16, 22, 16)
+	var row: HBoxContainer = InkTheme.hbox(16)
+	card.add_child(row)
+
+	# the number is the icon: "+16", "+13%" in a coloured ink coin
+	var desc: String = String(opt.get("desc", ""))
+	var value: String = ""
+	var rx: RegEx = RegEx.create_from_string("^[+\\-]?[0-9]+([.,][0-9]+)?%?")
+	var m: RegExMatch = rx.search(desc)
+	if m != null:
+		value = m.get_string()
+		desc = desc.substr(value.length()).strip_edges()
+	var coin: InkBox = InkTheme.box(STAT_COLORS.get(String(opt.get("stat", "")), InkTheme.GOLD) as Color, Vector2(74, 74))
+	coin.circle = true
+	coin.shadow = Vector2(3, 3)
+	coin.pad = Vector4.ZERO
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var vl: Label = InkTheme.label(value, InkTheme.display(), 34 if value.length() <= 3 else 28, InkTheme.INK, true)
+	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	coin.add_child(vl)
+	row.add_child(coin)
+
+	var body: VBoxContainer = InkTheme.vbox(0)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(body)
+	var name_txt: String = String(opt.get("name", ""))
+	var roman: String = GameData.get_tier_name(tier)
+	if name_txt.ends_with(" " + roman):
+		name_txt = name_txt.substr(0, name_txt.length() - roman.length() - 1)
+	var top: HBoxContainer = InkTheme.hbox(8)
+	body.add_child(top)
+	var nl: Label = InkTheme.label(name_txt.to_upper(), InkTheme.display(), 40, InkTheme.INK, true)
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(nl)
+	if tier > 1:
+		var tag: Control = _ink_tag(roman, InkTheme.GOLD if tier >= 4 else InkTheme.INK, InkTheme.INK if tier >= 4 else InkTheme.PAPER, 13)
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(tag)
+	var dl: Label = InkTheme.label(desc, InkTheme.body(), 16, Color(InkTheme.INK, 0.82))
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dl.custom_minimum_size = Vector2(300, 0)
+	body.add_child(dl)
+	return card
+
+
 func _on_pause_changed(is_paused: bool) -> void:
-	_screen_pause.visible = is_paused
+	if is_paused:
+		_show_screen(_screen_pause)
+	else:
+		_hide_screen(_screen_pause)
 
 
 func _on_run_ended(victory: bool, summary_lines: PackedStringArray) -> void:
-	_screen_level_up.visible = false
+	_hide_screen(_screen_level_up)
+	_lvl_was_open = false
 	_screen_shop.visible = false
-	_end_badge.text = "ПОБЕДА" if victory else "ПОРАЖЕНИЕ"
-	_end_badge.add_theme_color_override("font_color", Color.html("#86efac") if victory else Color.html("#ff9c7a"))
+	_end_stamp_lbl.text = "ПОБЕДА" if victory else "ПОРАЖЕНИЕ"
+	_end_stamp.fill = InkTheme.GO if victory else InkTheme.BLOOD
+	_end_stamp_lbl.add_theme_color_override("font_color", InkTheme.INK if victory else InkTheme.PAPER)
+	_end_stamp_lbl.add_theme_color_override("font_outline_color", InkTheme.INK if victory else InkTheme.PAPER)
 	_end_title.text = "КОРИДОР ЗАЧИЩЕН!" if victory else "ТЫ ПАЛ В КОРИДОРЕ"
-	_end_summary.text = "\n".join(summary_lines)
-	_screen_end.visible = true
+	var cdef: CharacterDef = GameData.get_character_def(_selected_char_id)
+	_end_hero.texture = InkTheme.tex(cdef.sprite_path)
+	_end_hero.modulate = Color.WHITE if victory else Color(0.62, 0.62, 0.66)
+
+	# summary lines look like "🌊 Волн пройдено: 3/10" — keep label + value,
+	# drop the emoji; hero and arsenal are drawn as pictures instead.
+	for ch: Node in _end_rows.get_children():
+		ch.queue_free()
+	for line: String in summary_lines:
+		var parts: PackedStringArray = line.split(": ", false, 1)
+		if parts.size() < 2:
+			continue
+		var key: String = parts[0]
+		var sp: int = key.find(" ")
+		if sp >= 0:
+			key = key.substr(sp + 1)
+		if key.begins_with("Герой") or key.begins_with("Арсенал"):
+			continue
+		_end_rows.add_child(_receipt_row(key, parts[1]))
+
+	for ch: Node in _end_arsenal.get_children():
+		ch.queue_free()
+	if _last_player != null:
+		for w: CombatState.WeaponSlot in _last_player.weapons:
+			var def: WeaponDef = GameData.get_weapon_def(w.id)
+			if def == null:
+				continue
+			var chip: InkBox = InkTheme.box(InkTheme.PAPER2, Vector2(56, 56))
+			chip.tier = 1
+			chip.border_w = 2.5
+			chip.shadow = Vector2(2, 3)
+			chip.pad = Vector4(5, 5, 5, 5)
+			chip.add_child(InkTheme.sprite(def.icon_path, 40))
+			var holder: Control = Control.new()
+			holder.custom_minimum_size = Vector2(56, 56)
+			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder.add_child(chip)
+			chip.size = Vector2(56, 56)
+			var tl: Label = InkTheme.hud_label(GameData.get_tier_name(w.level), InkTheme.display(), 24, InkTheme.GOLD)
+			tl.position = Vector2(36, 30)
+			holder.add_child(tl)
+			_end_arsenal.add_child(holder)
+
+	_show_screen(_screen_end)
+	for i: int in range(_end_anim.size()):
+		InkTheme.anim_in(_end_anim[i], 0.05 + 0.07 * float(i))
+	# the stamp slams in last
+	_end_stamp.scale = Vector2(2.2, 2.2)
+	_end_stamp.modulate.a = 0.0
+	var tw: Tween = _end_stamp.create_tween().set_parallel()
+	tw.tween_property(_end_stamp, "scale", Vector2.ONE, 0.32).set_delay(0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_end_stamp, "modulate:a", 1.0, 0.12).set_delay(0.45)
+
+
+func _receipt_row(key: String, value: String) -> Control:
+	var row: HBoxContainer = InkTheme.hbox(8)
+	var kl: Label = InkTheme.label(key, InkTheme.body(), 17, Color(InkTheme.INK, 0.78))
+	kl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(kl)
+	var vl: Label = InkTheme.label(value, InkTheme.display(), 34, InkTheme.INK, true)
+	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(vl)
+	return row
 
 
 func _on_mute_changed(is_muted: bool) -> void:
 	if _btn_mute != null:
-		_btn_mute.text = "ЗВУК: ВЫКЛ" if is_muted else "ЗВУК: ВКЛ"
+		(_btn_mute.get_meta("label") as Label).text = "ЗВУК: ВЫКЛ" if is_muted else "ЗВУК: ВКЛ"
 
 
 func _select_character(char_id: String) -> void:
+	var changed: bool = char_id != _selected_char_id
 	_selected_char_id = char_id
 	var cdef: CharacterDef = GameData.get_character_def(char_id)
 	var wdef: WeaponDef = GameData.get_weapon_def(cdef.start_weapon_id)
-	if _char_preview_tex != null:
-		_char_preview_tex.texture = load(cdef.sprite_path) as Texture2D
-	_char_detail_title.text = "%s — %s" % [cdef.display_name, cdef.subtitle]
-	_char_detail_weapon.text = "Старт: %s %s" % [wdef.icon if wdef != null else "", wdef.display_name if wdef != null else ""]
-	_char_detail_pros.text = "✅ " + cdef.pros_text
-	_char_detail_cons.text = "⚠️ " + cdef.cons_text
+	_hero_sprite.texture = InkTheme.tex(cdef.sprite_path)
+	_char_name.text = cdef.display_name.to_upper()
+	_char_sub.text = cdef.subtitle
+	_char_weapon_art.texture = InkTheme.tex(wdef.icon_path) if wdef != null else null
+	_char_weapon_name.text = wdef.display_name.to_upper() if wdef != null else ""
+	_char_pros.text = cdef.pros_text
+	_char_cons.text = cdef.cons_text
 
 	for cid: String in _char_buttons.keys():
-		var b: Button = _char_buttons[cid] as Button
-		var cd: CharacterDef = GameData.get_character_def(cid)
+		var b: InkBox = _char_buttons[cid] as InkBox
 		var is_sel: bool = cid == char_id
-		b.add_theme_stylebox_override(
-			"normal",
-			_make_box(Color(0.18, 0.12, 0.20, 0.98) if is_sel else Color(0.10, 0.07, 0.11, 0.90), cd.accent_color if is_sel else Color(1, 1, 1, 0.20), 10, 2 if is_sel else 1)
-		)
+		b.fill = InkTheme.GOLD if is_sel else InkTheme.PAPER2
+		b.shadow = Vector2(5, 6) if is_sel else Vector2(2, 3)
+		b.border_w = 4.0 if is_sel else 2.5
+		(b.get_meta("label") as Label).add_theme_color_override("font_color", InkTheme.INK if is_sel else Color(InkTheme.INK, 0.6))
+
+	if changed:
+		_hero_holder.pivot_offset = _hero_holder.size * Vector2(0.5, 1.0)
+		_hero_holder.scale = Vector2(0.82, 1.12)
+		_hero_holder.create_tween().tween_property(_hero_holder, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		_bump(_char_buttons[char_id] as Control, 1.1)
+		_char_card.modulate.a = 0.0
+		_char_card.create_tween().tween_property(_char_card, "modulate:a", 1.0, 0.2)
+
+
+func _process(_delta: float) -> void:
+	if _screen_start != null and _screen_start.visible and _hero_sprite != null:
+		var t: float = float(Time.get_ticks_msec()) / 1000.0
+		var breath: float = sin(t * 2.0)
+		_hero_sprite.pivot_offset = _hero_sprite.size * Vector2(0.5, 1.0)
+		_hero_sprite.position = Vector2(0.0, -3.0 * (breath + 1.0))
+		_hero_sprite.rotation_degrees = sin(t * 1.0) * 2.0
 
 
 # =========================================================================
@@ -608,92 +754,150 @@ func _build_bottom_hud(safe_bottom: float) -> void:
 
 
 func _build_start_screen() -> void:
-	_screen_start = _make_overlay()
-	var card: VBoxContainer = _make_modal_card(_screen_start, 470.0)
+	_screen_start = _make_screen(1.0)
+	var col: VBoxContainer = _screen_column(_screen_start, 10)
 
-	card.add_child(_make_centered_label("CORRIDOR PIT", 34, Color.WHITE))
-	card.add_child(_make_centered_label("10 волн • Рикошеты • Магазин и билды", 12, Color.html("#f6e29f")))
+	var title: Label = InkTheme.title("CORRIDOR PIT", 84, InkTheme.GOLD)
+	col.add_child(title)
+	var tagline: Label = InkTheme.label("10 волн · рикошеты · лавка и билды", InkTheme.bold(), 15, Color(InkTheme.PAPER, 0.7))
+	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(tagline)
 
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	card.add_child(grid)
+	# hero on stage: a shadow puddle and the sprite breathing above it
+	_hero_holder = Control.new()
+	_hero_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_hero_holder.custom_minimum_size = Vector2(0, 170)
+	_hero_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_hero_holder)
+	var puddle: Panel = Panel.new()
+	var ps: StyleBoxFlat = StyleBoxFlat.new()
+	ps.bg_color = Color(0, 0, 0, 0.45)
+	ps.set_corner_radius_all(999)
+	puddle.add_theme_stylebox_override("panel", ps)
+	puddle.anchor_left = 0.5
+	puddle.anchor_right = 0.5
+	puddle.anchor_top = 1.0
+	puddle.anchor_bottom = 1.0
+	puddle.offset_left = -92
+	puddle.offset_right = 92
+	puddle.offset_top = -26
+	puddle.offset_bottom = -2
+	puddle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hero_holder.add_child(puddle)
+	_hero_sprite = InkTheme.sprite("", 0)
+	_hero_sprite.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hero_sprite.offset_bottom = -12
+	_hero_holder.add_child(_hero_sprite)
 
+	_char_name = InkTheme.title("", 64)
+	col.add_child(_char_name)
+	_char_sub = InkTheme.label("", InkTheme.bold(), 15, Color(InkTheme.PAPER, 0.75))
+	_char_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_char_sub)
+
+	# what the hero brings: start weapon + pros / cons
+	_char_card = InkTheme.box(InkTheme.PAPER)
+	_char_card.pad = Vector4(14, 12, 16, 12)
+	col.add_child(_char_card)
+	var cr: HBoxContainer = InkTheme.hbox(14)
+	_char_card.add_child(cr)
+	var art: InkBox = InkTheme.box(InkTheme.PAPER2, Vector2(84, 84))
+	art.border_w = 2.5
+	art.shadow = Vector2.ZERO
+	art.wobble = 0.6
+	art.pad = Vector4(6, 6, 6, 6)
+	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_char_weapon_art = InkTheme.sprite("", 0)
+	art.add_child(_char_weapon_art)
+	cr.add_child(art)
+	var cv: VBoxContainer = InkTheme.vbox(2)
+	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cr.add_child(cv)
+	var wh: HBoxContainer = InkTheme.hbox(8)
+	cv.add_child(wh)
+	var wtag: Control = _ink_tag("ОРУЖИЕ", InkTheme.INK, InkTheme.PAPER, 11)
+	wtag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	wh.add_child(wtag)
+	_char_weapon_name = InkTheme.label("", InkTheme.display(), 34, InkTheme.INK, true)
+	wh.add_child(_char_weapon_name)
+	_char_pros = _effect_line(cv, "+", Color("#3d7a12"))
+	_char_cons = _effect_line(cv, "−", InkTheme.BLOOD)
+
+	# hero picker
+	var picker: HBoxContainer = InkTheme.hbox(10)
+	picker.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(picker)
 	for cdef: CharacterDef in GameData.characters:
-		var btn: Button = Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 56)
-		btn.text = "%s %s" % [cdef.icon, cdef.display_name]
-		btn.add_theme_font_size_override("font_size", 14)
-		btn.add_theme_color_override("font_color", Color.WHITE)
+		var b: InkBox = InkTheme.box(InkTheme.PAPER2, Vector2(112, 112))
+		b.pad = Vector4(4, 6, 4, 4)
+		var bv: VBoxContainer = InkTheme.vbox(-4)
+		bv.alignment = BoxContainer.ALIGNMENT_CENTER
+		b.add_child(bv)
+		var spr: TextureRect = InkTheme.sprite(cdef.sprite_path, 72)
+		bv.add_child(spr)
+		var nl: Label = InkTheme.label(cdef.display_name.to_upper(), InkTheme.display(), 26, InkTheme.INK, true)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bv.add_child(nl)
+		b.set_meta("label", nl)
 		var cid: String = cdef.id
-		btn.pressed.connect(func() -> void: _select_character(cid))
-		grid.add_child(btn)
-		_char_buttons[cid] = btn
+		InkTheme.tappable(b, func() -> void: _select_character(cid))
+		picker.add_child(b)
+		_char_buttons[cid] = b
 
-	var info_panel: PanelContainer = PanelContainer.new()
-	info_panel.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.04, 0.07, 0.90), Color(1, 1, 1, 0.16), 10, 1))
-	card.add_child(info_panel)
+	var go: InkBox = InkTheme.button("В БОЙ!", InkTheme.GO, 78, 60, func() -> void: start_pressed.emit(_selected_char_id))
+	col.add_child(go)
+	var hint: Label = InkTheme.label("Веди пальцем в нижней половине экрана · WASD или мышь", InkTheme.bold(), 12, Color(InkTheme.PAPER, 0.5))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(hint)
 
-	var ip_pad: MarginContainer = MarginContainer.new()
-	ip_pad.add_theme_constant_override("margin_left", 12)
-	ip_pad.add_theme_constant_override("margin_right", 12)
-	ip_pad.add_theme_constant_override("margin_top", 10)
-	ip_pad.add_theme_constant_override("margin_bottom", 10)
-	info_panel.add_child(ip_pad)
 
-	var ip_row: HBoxContainer = HBoxContainer.new()
-	ip_row.add_theme_constant_override("separation", 12)
-	ip_pad.add_child(ip_row)
-
-	_char_preview_tex = TextureRect.new()
-	_char_preview_tex.custom_minimum_size = Vector2(84, 84)
-	_char_preview_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_char_preview_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ip_row.add_child(_char_preview_tex)
-
-	var iv: VBoxContainer = VBoxContainer.new()
-	iv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	iv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	iv.add_theme_constant_override("separation", 4)
-	ip_row.add_child(iv)
-
-	_char_detail_title = _make_left_label("", 14, Color.WHITE)
-	_char_detail_weapon = _make_left_label("", 12, Color.html("#f6e29f"))
-	_char_detail_pros = _make_left_label("", 12, Color.html("#86efac"))
-	_char_detail_cons = _make_left_label("", 12, Color.html("#fca5a5"))
-	iv.add_child(_char_detail_title)
-	iv.add_child(_char_detail_weapon)
-	iv.add_child(_char_detail_pros)
-	iv.add_child(_char_detail_cons)
-
-	var hints: Label = _make_centered_label("📱 Свайп / Мышь или WASD — движение в нижней половине коридора", 11, Color.html("#cbd5e1"))
-	hints.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card.add_child(hints)
-
-	var btn_go: Button = _make_primary_btn("В БОЙ!")
-	btn_go.pressed.connect(func() -> void: start_pressed.emit(_selected_char_id))
-	card.add_child(btn_go)
+func _effect_line(parent: Control, sign_txt: String, col: Color) -> Label:
+	var h: HBoxContainer = InkTheme.hbox(6)
+	parent.add_child(h)
+	var s: Label = InkTheme.label(sign_txt, InkTheme.display(), 30, col, true)
+	s.custom_minimum_size = Vector2(16, 0)
+	s.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	s.offset_top = -6
+	h.add_child(s)
+	var l: Label = InkTheme.label("", InkTheme.body(), 15, Color(InkTheme.INK, 0.85))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(300, 0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(l)
+	return l
 
 
 func _build_level_up_modal() -> void:
-	_screen_level_up = _make_overlay()
-	var card: VBoxContainer = _make_modal_card(_screen_level_up, 470.0)
+	_screen_level_up = _make_screen(0.9)
+	var col: VBoxContainer = _screen_column(_screen_level_up, 14)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 
-	_lvl_title = _make_centered_label("УРОВЕНЬ 2!", 22, Color.html("#ffd166"))
-	card.add_child(_lvl_title)
+	_lvl_title = InkTheme.title("УРОВЕНЬ 2!", 92, InkTheme.GOLD)
+	col.add_child(_lvl_title)
+	_lvl_sub = InkTheme.label("Выбери характеристику героя", InkTheme.bold(), 15, Color(InkTheme.PAPER, 0.75))
+	_lvl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lvl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lvl_sub.custom_minimum_size = Vector2(440, 0)
+	col.add_child(_lvl_sub)
 
-	_lvl_sub = _make_centered_label("Выбери характеристику героя", 12, Color(0.84, 0.82, 0.88))
-	card.add_child(_lvl_sub)
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(0, 8)
+	col.add_child(gap)
+	_lvl_list = InkTheme.vbox(16)
+	col.add_child(_lvl_list)
+	var gap2: Control = Control.new()
+	gap2.custom_minimum_size = Vector2(0, 8)
+	col.add_child(gap2)
 
-	_lvl_list = VBoxContainer.new()
-	_lvl_list.add_theme_constant_override("separation", 9)
-	card.add_child(_lvl_list)
-
-	_btn_lvl_reroll = _make_secondary_btn("🎲 Реролл (6 🍄)")
-	_btn_lvl_reroll.pressed.connect(func() -> void: level_up_reroll_pressed.emit())
-	card.add_child(_btn_lvl_reroll)
+	_lvl_reroll = InkTheme.button("ПЕРЕТАСОВАТЬ", InkTheme.PAPER, 66, 34, func() -> void:
+		if _lvl_reroll_ok:
+			level_up_reroll_pressed.emit()
+	, "0 спор")
+	_lvl_reroll.custom_minimum_size.x = 240
+	_lvl_reroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(_lvl_reroll)
 
 
 func _build_shop_modal() -> void:
@@ -711,175 +915,119 @@ func _build_shop_modal() -> void:
 
 
 func _build_pause_modal() -> void:
-	_screen_pause = _make_overlay()
-	var card: VBoxContainer = _make_modal_card(_screen_pause, 340.0)
+	_screen_pause = _make_screen(0.88)
+	var col: VBoxContainer = _screen_column(_screen_pause, 14)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 
-	card.add_child(_make_centered_label("ПАУЗА", 26, Color.WHITE))
-	var btn_resume: Button = _make_primary_btn("ПРОДОЛЖИТЬ")
-	btn_resume.pressed.connect(func() -> void: resume_pressed.emit())
-	card.add_child(btn_resume)
+	col.add_child(InkTheme.title("ПАУЗА", 110))
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(0, 10)
+	col.add_child(gap)
 
-	var btn_restart: Button = _make_secondary_btn("ЗАНОВО")
-	btn_restart.pressed.connect(func() -> void: restart_pressed.emit())
-	card.add_child(btn_restart)
-
-	_btn_mute = _make_secondary_btn("ЗВУК: ВЫКЛ" if AudioManager.muted else "ЗВУК: ВКЛ")
-	_btn_mute.pressed.connect(func() -> void: mute_pressed.emit())
-	card.add_child(_btn_mute)
-
-	var btn_menu: Button = _make_secondary_btn("ВЫБОР ГЕРОЯ")
-	btn_menu.pressed.connect(func() -> void: show_start_screen())
-	card.add_child(btn_menu)
+	var btns: VBoxContainer = InkTheme.vbox(14)
+	btns.custom_minimum_size = Vector2(330, 0)
+	btns.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(btns)
+	btns.add_child(InkTheme.button("ДАЛЬШЕ", InkTheme.GO, 78, 60, func() -> void: resume_pressed.emit()))
+	btns.add_child(InkTheme.button("ЗАНОВО", InkTheme.PAPER, 60, 38, func() -> void: restart_pressed.emit()))
+	_btn_mute = InkTheme.button("ЗВУК: ВЫКЛ" if AudioManager.muted else "ЗВУК: ВКЛ", InkTheme.PAPER, 60, 38, func() -> void: mute_pressed.emit())
+	btns.add_child(_btn_mute)
+	btns.add_child(InkTheme.button("ВЫБОР ГЕРОЯ", InkTheme.PAPER, 60, 38, func() -> void: show_start_screen()))
 
 
 func _build_end_modal() -> void:
-	_screen_end = _make_overlay()
-	var card: VBoxContainer = _make_modal_card(_screen_end, 410.0)
+	_screen_end = _make_screen(0.94)
+	var col: VBoxContainer = _screen_column(_screen_end, 12)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 
-	_end_badge = _make_centered_label("ПОРАЖЕНИЕ", 13, Color.html("#ff9c7a"))
-	card.add_child(_end_badge)
+	# hero + the stamp slapped across it (plain holder: containers reset rotation)
+	var stage: Control = Control.new()
+	stage.custom_minimum_size = Vector2(0, 190)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(stage)
+	_end_hero = InkTheme.sprite("", 0)
+	_end_hero.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_end_hero.offset_bottom = -20
+	stage.add_child(_end_hero)
+	_end_stamp = InkTheme.box(InkTheme.BLOOD)
+	_end_stamp.border_w = 4.0
+	_end_stamp.pad = Vector4(22, 0, 22, 4)
+	_end_stamp_lbl = InkTheme.label("ПОРАЖЕНИЕ", InkTheme.display(), 56, InkTheme.PAPER, true)
+	_end_stamp.add_child(_end_stamp_lbl)
+	stage.add_child(_end_stamp)
+	_end_stamp.anchor_left = 0.5
+	_end_stamp.anchor_right = 0.5
+	_end_stamp.anchor_top = 1.0
+	_end_stamp.anchor_bottom = 1.0
+	_end_stamp.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_end_stamp.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_end_stamp.offset_bottom = 10
+	_end_stamp.rotation_degrees = -6
+	_end_stamp.resized.connect(func() -> void: _end_stamp.pivot_offset = _end_stamp.size * 0.5)
 
-	_end_title = _make_centered_label("ТЫ ПАЛ В КОРИДОРЕ", 24, Color.WHITE)
-	card.add_child(_end_title)
+	_end_title = InkTheme.title("ТЫ ПАЛ В КОРИДОРЕ", 58)
+	_end_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_end_title.custom_minimum_size = Vector2(460, 0)
+	col.add_child(_end_title)
 
-	_end_summary = _make_centered_label("", 13, Color(0.92, 0.90, 0.94))
-	card.add_child(_end_summary)
+	# receipt of the run
+	var sheet: InkBox = InkTheme.box(InkTheme.PAPER)
+	sheet.pad = Vector4(20, 12, 20, 14)
+	sheet.custom_minimum_size = Vector2(440, 0)
+	sheet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(sheet)
+	var sv: VBoxContainer = InkTheme.vbox(6)
+	sheet.add_child(sv)
+	_end_rows = InkTheme.vbox(-6)
+	sv.add_child(_end_rows)
+	var line: ColorRect = ColorRect.new()
+	line.color = Color(InkTheme.INK, 0.25)
+	line.custom_minimum_size = Vector2(0, 2)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sv.add_child(line)
+	var ah: HBoxContainer = InkTheme.hbox(10)
+	sv.add_child(ah)
+	var al: Label = InkTheme.label("Арсенал", InkTheme.body(), 17, Color(InkTheme.INK, 0.78))
+	al.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	al.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ah.add_child(al)
+	_end_arsenal = InkTheme.hbox(8)
+	ah.add_child(_end_arsenal)
 
-	var btn_again: Button = _make_primary_btn("ЕЩЁ РАЗ")
-	btn_again.pressed.connect(func() -> void: restart_pressed.emit())
-	card.add_child(btn_again)
-
-	var btn_chars: Button = _make_secondary_btn("ВЫБРАТЬ ГЕРОЯ")
-	btn_chars.pressed.connect(func() -> void: show_start_screen())
-	card.add_child(btn_chars)
+	var btns: HBoxContainer = InkTheme.hbox(14)
+	btns.custom_minimum_size = Vector2(440, 0)
+	btns.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(btns)
+	var heroes: InkBox = InkTheme.button("ГЕРОИ", InkTheme.PAPER, 78, 40, func() -> void: show_start_screen())
+	heroes.custom_minimum_size.x = 150
+	btns.add_child(heroes)
+	var again: InkBox = InkTheme.button("ЕЩЁ РАЗ", InkTheme.GO, 78, 60, func() -> void: restart_pressed.emit())
+	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btns.add_child(again)
+	_end_anim = [stage, _end_title, sheet, btns]
 
 
 # =========================================================================
-# STYLING HELPERS
+# SCREEN HELPERS
 # =========================================================================
-func _make_overlay() -> Control:
-	var bg: ColorRect = ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.04, 0.02, 0.04, 0.80)
-	bg.visible = false
-	_root.add_child(bg)
-	return bg
+## Full-screen layer: mossy backdrop that eats taps, hidden by default.
+func _make_screen(dim_alpha: float) -> Control:
+	var s: Control = Control.new()
+	s.set_anchors_preset(Control.PRESET_FULL_RECT)
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.visible = false
+	_root.add_child(s)
+	InkTheme.backdrop(s, dim_alpha)
+	return s
 
 
-func _make_modal_card(parent: Control, max_w: float) -> VBoxContainer:
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	parent.add_child(center)
-
-	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(minf(max_w, 512.0), 0.0)
-	panel.add_theme_stylebox_override("panel", _make_box(Color(0.085, 0.055, 0.085, 0.97), Color(1.0, 0.62, 0.35, 0.45), 16, 2))
-	center.add_child(panel)
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	panel.add_child(margin)
-
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	margin.add_child(vbox)
-	return vbox
-
-
-func _make_pill(parent: Control, text: String, text_col: Color, border_col: Color) -> Label:
-	var panel: PanelContainer = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.04, 0.055, 0.86), border_col, 999, 1))
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(panel)
-	var m: MarginContainer = MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 10)
-	m.add_theme_constant_override("margin_right", 10)
-	m.add_theme_constant_override("margin_top", 3)
-	m.add_theme_constant_override("margin_bottom", 3)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(m)
-	var lbl: Label = Label.new()
-	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 13)
-	lbl.add_theme_color_override("font_color", text_col)
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.add_child(lbl)
-	return lbl
-
-
-func _make_icon_btn(text: String) -> Button:
-	var b: Button = Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(34, 34)
-	b.add_theme_font_size_override("font_size", 15)
-	b.add_theme_stylebox_override("normal", _make_box(Color(0.07, 0.05, 0.06, 0.85), Color(1, 1, 1, 0.22), 8, 1))
-	b.add_theme_stylebox_override("hover", _make_box(Color(0.14, 0.09, 0.12, 0.92), Color(1, 1, 1, 0.4), 8, 1))
-	return b
-
-
-func _make_stat_lbl(text: String) -> Label:
-	var l: Label = Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 11)
-	l.add_theme_color_override("font_color", Color.html("#f4efe6"))
-	return l
-
-
-func _make_centered_label(text: String, font_size: int, color: Color) -> Label:
-	var l: Label = Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	return l
-
-
-func _make_left_label(text: String, font_size: int, color: Color) -> Label:
-	var l: Label = Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	return l
-
-
-func _make_primary_btn(text: String) -> Button:
-	var b: Button = Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(0, 50)
-	b.add_theme_font_size_override("font_size", 16)
-	b.add_theme_color_override("font_color", Color.WHITE)
-	b.add_theme_stylebox_override("normal", _make_box(Color.html("#e85d2a"), Color.html("#ffb870"), 12, 2))
-	b.add_theme_stylebox_override("hover", _make_box(Color.html("#ff7038"), Color.WHITE, 12, 2))
-	b.add_theme_stylebox_override("pressed", _make_box(Color.html("#c44618"), Color.html("#ffb870"), 12, 2))
-	return b
-
-
-func _make_secondary_btn(text: String) -> Button:
-	var b: Button = Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(0, 42)
-	b.add_theme_font_size_override("font_size", 13)
-	b.add_theme_color_override("font_color", Color.WHITE)
-	b.add_theme_stylebox_override("normal", _make_box(Color(0.14, 0.10, 0.14, 0.92), Color(1, 1, 1, 0.25), 10, 1))
-	b.add_theme_stylebox_override("hover", _make_box(Color(0.20, 0.14, 0.20, 0.95), Color(1, 1, 1, 0.45), 10, 1))
-	b.add_theme_stylebox_override("disabled", _make_box(Color(0.10, 0.08, 0.11, 0.72), Color(1, 1, 1, 0.12), 10, 1))
-	return b
-
-
-func _make_box(bg: Color, border: Color, radius: int, border_w: int) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.border_width_left = border_w
-	sb.border_width_right = border_w
-	sb.border_width_top = border_w
-	sb.border_width_bottom = border_w
-	sb.corner_radius_top_left = radius
-	sb.corner_radius_top_right = radius
-	sb.corner_radius_bottom_left = radius
-	sb.corner_radius_bottom_right = radius
-	return sb
+## Centered content column inside the safe area.
+func _screen_column(parent: Control, sep: int) -> VBoxContainer:
+	var col: VBoxContainer = InkTheme.vbox(sep)
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.offset_left = 22
+	col.offset_right = -22
+	col.offset_top = _safe_top + 6
+	col.offset_bottom = -_safe_bottom - 10
+	parent.add_child(col)
+	return col
