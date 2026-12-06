@@ -73,6 +73,8 @@ func play_shoot(weapon_id: String) -> void:
 			_play_clip("shoot_frost", jitter)
 		"saw", "volt_saw":
 			_play_clip("shoot_saw", jitter)
+		"spore_bomb":
+			_play_clip("shoot_spore_bomb", jitter)
 		_:
 			_play_clip("shoot_ricochet", jitter)
 
@@ -198,6 +200,10 @@ func _synthesize_all_clips() -> void:
 	])
 	_clips["shoot_ricochet"] = _build_wav(0.09, [
 		{"kind": "triangle", "f0": 540.0, "f1": 210.0, "dur": 0.07, "vol": 0.16, "delay": 0.0},
+	])
+	_clips["shoot_spore_bomb"] = _build_wav(0.14, [
+		{"kind": "sine", "f0": 260.0, "f1": 88.0, "dur": 0.11, "vol": 0.24, "delay": 0.0},
+		{"kind": "noise", "dur": 0.06, "vol": 0.12, "f0": 900.0, "delay": 0.01},
 	])
 	_clips["bounce"] = _build_wav(0.06, [
 		{"kind": "sine", "f0": 780.0, "f1": 1000.0, "dur": 0.045, "vol": 0.12, "delay": 0.0},

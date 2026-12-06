@@ -84,6 +84,8 @@ var hit_stop_timer: float = 0.0
 var fov_kick: float = 0.0
 var shake_time: float = 0.0
 var shake_mag: float = 0.0
+var shake_dur: float = 0.0
+var cam_follow_x: float = 0.0
 var last_shake_ms: int = 0
 var damage_flash: float = 0.0
 var banner_text: String = ""
@@ -323,16 +325,29 @@ func _process(delta: float) -> void:
 	_update_camera(dt)
 
 
-func _update_camera(_dt: float) -> void:
+func _update_camera(dt: float) -> void:
+	# Frame-rate independent easing: the same feel at 60 and 144 Hz.
 	var target_fov: float = BASE_FOV + fov_kick + (4.2 if overdrive_timer > 0.0 else 0.0)
-	if absf(camera.fov - target_fov) > 0.05:
-		camera.fov += (target_fov - camera.fov) * 0.18
+	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-dt * 12.0))
 
 	var target_cam_x: float = player.x * 0.14 if player != null else 0.0
-	var sx: float = rng.randf_range(-shake_mag, shake_mag) if shake_time > 0.0 else 0.0
-	var sy: float = rng.randf_range(-shake_mag, shake_mag) if shake_time > 0.0 else 0.0
-	camera.position = Vector3(target_cam_x + sx, BASE_CAM_Y + sy, BASE_CAM_Z)
-	camera.look_at(Vector3(target_cam_x * 0.4, 0.0, LOOK_Z), Vector3.UP)
+	cam_follow_x = lerpf(cam_follow_x, target_cam_x, 1.0 - exp(-dt * 10.0))
+
+	# Smooth shake: layered sines with a decaying envelope instead of a new random
+	# offset every frame (which read as stutter), plus a little roll.
+	var sx: float = 0.0
+	var sy: float = 0.0
+	var roll: float = 0.0
+	if shake_time > 0.0 and shake_dur > 0.0:
+		var env: float = pow(clampf(shake_time / shake_dur, 0.0, 1.0), 2.0) * shake_mag
+		var t: float = float(Time.get_ticks_msec()) / 1000.0
+		sx = (sin(t * 41.0) + sin(t * 23.7 + 1.3) * 0.6) / 1.6 * env
+		sy = (sin(t * 37.0 + 0.7) + sin(t * 19.3 + 2.1) * 0.6) / 1.6 * env
+		roll = sin(t * 29.0 + 0.4) * env * 0.05
+	camera.position = Vector3(cam_follow_x + sx, BASE_CAM_Y + sy, BASE_CAM_Z)
+	camera.look_at(Vector3(cam_follow_x * 0.4 + sx * 0.5, 0.0, LOOK_Z), Vector3.UP)
+	if roll != 0.0:
+		camera.rotate_object_local(Vector3.FORWARD, roll)
 
 
 # =========================================================================
@@ -508,12 +523,16 @@ func show_banner(text: String, duration: float = 1.8) -> void:
 func add_shake(mag: float, duration: float = 0.14) -> void:
 	if sim_mode:
 		return
+	# Per-shot micro shakes made the screen buzz non-stop; shots already have recoil.
+	if mag < 0.12:
+		return
 	var now: int = Time.get_ticks_msec()
 	if now - last_shake_ms < 220 and mag <= shake_mag:
 		return
 	last_shake_ms = now
-	shake_mag = minf(0.32, maxf(shake_mag, mag))
-	shake_time = minf(0.24, maxf(shake_time, duration))
+	shake_mag = minf(0.24, maxf(shake_mag, mag * 0.7))
+	shake_time = minf(0.26, maxf(shake_time, duration))
+	shake_dur = shake_time
 
 
 func add_overdrive(amount: float) -> void:
@@ -526,7 +545,7 @@ func add_overdrive(amount: float) -> void:
 		if not sim_mode:
 			fov_kick = maxf(fov_kick, 5.2)
 			AudioManager.play_overdrive()
-			show_banner("🔥 OVERDRIVE! ТЕМП +45%!", 1.5)
+			show_banner("ОВЕРДРАЙВ! ТЕМП +45%", 1.5)
 			if player != null:
 				spawn_shockwave(player.x, 0.12, player.z, Color.html("#ff9e22"), 5.5, 0.30, false)
 
@@ -1012,6 +1031,14 @@ func damage_enemy(
 		var resist: float = 1.0 - e.knock_resist
 		e.vx += kb_x * player.knockback_mult * resist
 		e.vz += kb_z * player.knockback_mult * resist
+		if not sim_mode:
+			var tilt_scale: float = 0.25 if e.is_boss else 1.0
+			e.hit_tilt_z = clampf(e.hit_tilt_z - kb_x * 0.095 * resist * tilt_scale, -0.42, 0.42)
+			e.hit_tilt_x = clampf(e.hit_tilt_x - kb_z * 0.075 * resist * tilt_scale, -0.34, 0.34)
+	elif not sim_mode:
+		# Even zero-knockback hits (e.g. lightning) give a crisp little flinch!
+		var flinch: float = -0.14 if not e.is_boss else -0.04
+		e.hit_tilt_x = clampf(e.hit_tilt_x + flinch, -0.34, 0.34)
 
 	var slow_val: float = float(meta.get("slow", 0.0))
 	var slow_dur: float = float(meta.get("slow_duration", 0.0))
@@ -1053,8 +1080,9 @@ func kill_enemy(e: CombatState.EnemyEntity) -> void:
 	if not sim_mode:
 		AudioManager.play_kill(combo)
 	add_overdrive(32.0 if e.is_pinata else (14.0 if e.is_elite else (10.0 if e.id == "tank" else 4.5)))
-	if not sim_mode and (e.is_pinata or e.is_elite or e.id == "tank" or e.is_boss):
-		hit_stop_timer = maxf(hit_stop_timer, 0.045 if e.is_boss else 0.022)
+	# Hit-stop only on rare, important kills — on every tank it stuttered all wave long.
+	if not sim_mode and (e.is_pinata or e.is_elite or e.is_boss):
+		hit_stop_timer = maxf(hit_stop_timer, 0.045 if e.is_boss else 0.03)
 
 	if e.is_pinata:
 		for _p: int in range(3):

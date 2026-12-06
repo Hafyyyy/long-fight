@@ -80,15 +80,17 @@ func _trigger_weapon_kick(slot: CombatState.WeaponSlot, aim_ang: float) -> void:
 			slot.squash_x = 0.72
 			slot.squash_y = 1.32
 			slot.muzzle_flash = 0.085
-			ctx.add_shake(0.08, 0.08)
-			ctx.spawn_particles_3d(slot.world_x, 0.92, slot.world_z, 2, Color.html("#fbbf24"), 3.4, false)
+			if not ctx.sim_mode:
+				ctx.add_shake(0.08, 0.08)
+				ctx.spawn_particles_3d(slot.world_x, 0.92, slot.world_z, 2, Color.html("#fbbf24"), 3.4, false)
 		"frost":
 			# Crossbow snaps sharply FORWARD on string release!
 			slot.recoil = -0.14
 			slot.muzzle_flip = -0.14
 			slot.squash_x = 1.24
 			slot.squash_y = 0.80
-			ctx.spawn_particles_3d(slot.world_x, 0.88, slot.world_z, 2, Color.html("#bae6fd"), 2.4, false)
+			if not ctx.sim_mode:
+				ctx.spawn_particles_3d(slot.world_x, 0.88, slot.world_z, 2, Color.html("#bae6fd"), 2.4, false)
 		"saw":
 			# Chunky buzzsaw launch kick
 			slot.recoil = 0.34
@@ -108,7 +110,8 @@ func _trigger_weapon_kick(slot: CombatState.WeaponSlot, aim_ang: float) -> void:
 			slot.muzzle_flip = 0.34
 			slot.squash_x = 0.74
 			slot.squash_y = 1.30
-			ctx.spawn_particles_3d(slot.world_x, 0.92, slot.world_z, 3, Color.html("#a3e635"), 3.0, false)
+			if not ctx.sim_mode:
+				ctx.spawn_particles_3d(slot.world_x, 0.92, slot.world_z, 3, Color.html("#a3e635"), 3.0, false)
 		_:
 			# Snappy spring-loaded ricochet click
 			slot.recoil = 0.24
@@ -502,12 +505,13 @@ func _update_bullets(dt: float) -> void:
 
 		var dead: bool = false
 
-		# Side wall ricochets
+		# Side wall ricochets (with bouncy squash impulse!)
 		if b.x - b.radius < -wx:
 			if b.bounces > 0:
 				b.x = -wx + b.radius
 				b.vx = absf(b.vx)
 				b.bounces -= 1
+				b.bounce_squash = 1.0
 				if not ctx.sim_mode:
 					AudioManager.play_bounce()
 					ctx.spawn_wall_flash("L", b.z, b.color)
@@ -518,6 +522,7 @@ func _update_bullets(dt: float) -> void:
 				b.x = wx - b.radius
 				b.vx = -absf(b.vx)
 				b.bounces -= 1
+				b.bounce_squash = 1.0
 				if not ctx.sim_mode:
 					AudioManager.play_bounce()
 					ctx.spawn_wall_flash("R", b.z, b.color)
@@ -530,6 +535,7 @@ func _update_bullets(dt: float) -> void:
 				b.z = CorridorArena.TOP_BOUNCE_Z
 				b.vz = absf(b.vz)
 				b.bounces -= 1
+				b.bounce_squash = 1.0
 				if not ctx.sim_mode:
 					AudioManager.play_bounce()
 			else:

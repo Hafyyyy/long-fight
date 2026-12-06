@@ -31,22 +31,22 @@ var _hud_top: Control = null
 var _hud_bottom: Control = null
 var _boss_bar_wrap: Control = null
 
-# Gameplay HUD widgets
+# Gameplay HUD widgets — same ink & paper look as the shop
+var _spores_box: InkBox = null
 var _lbl_spores: Label = null
 var _lbl_wave: Label = null
+var _timer_box: InkBox = null
 var _lbl_timer: Label = null
+var _last_secs: int = -1
 var _weapons_box: HBoxContainer = null
+var _weapons_sig: String = ""
 var _btn_mute: Button = null
 var _lbl_boss_name: Label = null
 var _boss_fill: ColorRect = null
-var _hp_orb_fill: ColorRect = null
-var _lbl_hp: Label = null
+var _hp_orb: HpOrb = null
 var _lbl_lvl: Label = null
 var _xp_fill: ColorRect = null
-var _lbl_dmg: Label = null
-var _lbl_spd: Label = null
-var _lbl_crit: Label = null
-var _lbl_armor: Label = null
+var _last_spores: int = -1
 
 # Start / Character Select screen
 var _screen_start: Control = null
@@ -132,76 +132,116 @@ func _on_hud_updated(player_state: Variant, room_state: Variant) -> void:
 	var r: CombatState.RoomState = room_state as CombatState.RoomState
 	if p == null:
 		return
-	_lbl_spores.text = "🍄 %d" % p.spores
+	_lbl_spores.text = str(p.spores)
+	if _last_spores >= 0 and p.spores != _last_spores:
+		_bump(_spores_box, 1.12)
+	_last_spores = p.spores
 	if r != null:
-		_lbl_wave.text = "БОСС" if r.is_boss else "Волна %d/%d" % [r.index, GameData.TOTAL_WAVES]
-	_lbl_hp.text = "%d" % ceili(p.hp)
-	var hp_ratio: float = clampf(p.hp / maxf(1.0, p.max_hp), 0.0, 1.0)
-	_hp_orb_fill.anchor_top = 1.0 - hp_ratio
-	_lbl_lvl.text = ("LVL %d (+%d)" % [p.level, p.pending_level_ups]) if p.pending_level_ups > 0 else ("LVL %d" % p.level)
-	var xp_ratio: float = clampf(p.xp / maxf(1.0, p.xp_to_next), 0.0, 1.0)
-	_xp_fill.anchor_right = xp_ratio
-	_lbl_dmg.text = "⚔️ %d%%" % roundi(p.dmg_mult * 100.0)
-	_lbl_spd.text = "⚡ %d%%" % roundi(p.atk_spd_mult * 100.0)
-	_lbl_crit.text = "🎯 %d%%" % roundi(p.crit_chance * 100.0)
-	_lbl_armor.text = "🛡️ %d" % roundi(p.armor)
+		_lbl_wave.text = "БОСС" if r.is_boss else "ВОЛНА %d/%d" % [r.index, GameData.TOTAL_WAVES]
+	_hp_orb.set_hp(p.hp, p.max_hp)
+	_lbl_lvl.text = ("УР. %d +%d" % [p.level, p.pending_level_ups]) if p.pending_level_ups > 0 else ("УР. %d" % p.level)
+	_xp_fill.anchor_right = clampf(p.xp / maxf(1.0, p.xp_to_next), 0.0, 1.0)
 
+	# weapon chips: rebuild only when the loadout actually changes
+	var sig: String = ""
+	for w: CombatState.WeaponSlot in p.weapons:
+		sig += "%s%d," % [w.id, w.level]
+	if sig == _weapons_sig:
+		return
+	_weapons_sig = sig
 	for ch: Node in _weapons_box.get_children():
+		_weapons_box.remove_child(ch)
 		ch.queue_free()
 	for w: CombatState.WeaponSlot in p.weapons:
 		var def: WeaponDef = GameData.get_weapon_def(w.id)
 		if def == null:
 			continue
-		var chip: PanelContainer = PanelContainer.new()
-		chip.custom_minimum_size = Vector2(38, 38)
-		var border_col: Color = GameData.get_tier_color(w.level)
-		chip.add_theme_stylebox_override("panel", _make_box(Color(0.08, 0.06, 0.09, 0.90), border_col, 7, 2))
+		var chip: InkBox = InkBox.new()
+		chip.fill = InkTheme.PAPER2
+		chip.tier = w.level
+		chip.border_w = 2.5
+		chip.shadow = Vector2(2, 3)
+		chip.pad = Vector4.ZERO
+		chip.custom_minimum_size = Vector2(46, 46)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var holder: Control = Control.new()
-		holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.add_child(holder)
-
 		var tex_r: TextureRect = TextureRect.new()
 		tex_r.texture = _get_icon_tex(def.icon_path)
 		tex_r.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tex_r.offset_left = 2.0
-		tex_r.offset_top = 2.0
-		tex_r.offset_right = -2.0
-		tex_r.offset_bottom = -8.0
+		tex_r.offset_left = 5.0
+		tex_r.offset_top = 4.0
+		tex_r.offset_right = -5.0
+		tex_r.offset_bottom = -9.0
 		tex_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex_r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tex_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(tex_r)
-
-		var lbl: Label = Label.new()
-		lbl.text = GameData.get_tier_name(w.level)
-		lbl.anchor_left = 0.0
-		lbl.anchor_right = 1.0
-		lbl.anchor_top = 1.0
-		lbl.anchor_bottom = 1.0
-		lbl.offset_top = -13.0
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 9)
-		lbl.add_theme_color_override("font_color", border_col)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(lbl)
+		var badge: PanelContainer = _ink_tag(GameData.get_tier_name(w.level), InkTheme.GOLD if w.level >= 4 else InkTheme.INK, InkTheme.INK if w.level >= 4 else InkTheme.PAPER, 10)
+		badge.anchor_left = 1.0
+		badge.anchor_right = 1.0
+		badge.anchor_top = 1.0
+		badge.anchor_bottom = 1.0
+		badge.offset_left = -24.0
+		badge.offset_right = -3.0
+		badge.offset_top = -17.0
+		badge.offset_bottom = -2.0
+		holder.add_child(badge)
 		_weapons_box.add_child(chip)
 
 
 func _on_wave_timer_updated(time_left: float, _pct: float, is_boss: bool) -> void:
 	if is_boss:
-		_lbl_timer.text = "💀 БОСС"
-		_lbl_timer.add_theme_color_override("font_color", Color.html("#ff6b8b"))
-	else:
-		var secs: int = maxi(0, ceili(time_left))
-		_lbl_timer.text = "0:%02d" % secs
-		_lbl_timer.add_theme_color_override("font_color", Color.html("#ff6b6b") if secs <= 5 else Color.WHITE)
+		_set_timer_look("БОСС", true)
+		_last_secs = -1
+		return
+	var secs: int = maxi(0, ceili(time_left))
+	var hurry: bool = secs <= 5
+	_set_timer_look("0:%02d" % secs, hurry)
+	# last seconds: the timer turns red and kicks on every tick
+	if hurry and secs != _last_secs and secs > 0:
+		_bump(_timer_box, 1.22)
+	_last_secs = secs
+
+
+func _set_timer_look(text: String, alarm: bool) -> void:
+	_lbl_timer.text = text
+	var fg: Color = InkTheme.PAPER if alarm else InkTheme.INK
+	_timer_box.fill = InkTheme.BLOOD if alarm else InkTheme.PAPER
+	_lbl_timer.add_theme_color_override("font_color", fg)
+	_lbl_timer.add_theme_color_override("font_outline_color", fg)
 
 
 func _on_boss_bar(vis: bool, boss_name: String, hp_ratio: float) -> void:
 	_boss_bar_wrap.visible = vis
-	_lbl_boss_name.text = boss_name
+	_lbl_boss_name.text = boss_name.to_upper()
 	_boss_fill.anchor_right = clampf(hp_ratio, 0.0, 1.0)
+
+
+func _bump(n: Control, amount: float) -> void:
+	n.pivot_offset = n.size * 0.5
+	n.scale = Vector2(amount, amount)
+	n.create_tween().tween_property(n, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _ink_tag(text: String, bg: Color, fg: Color, font_size: int) -> PanelContainer:
+	var pc: PanelContainer = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = InkTheme.INK
+	sb.set_border_width_all(2 if bg == InkTheme.GOLD else 0)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l: Label = InkTheme.label(text, InkTheme.bold(), font_size, fg)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pc.add_child(l)
+	return pc
 
 
 func _on_level_up_modal(title: String, subtitle: String, options: Array, reroll_cost: int, can_reroll: bool) -> void:
@@ -321,7 +361,7 @@ func _on_run_ended(victory: bool, summary_lines: PackedStringArray) -> void:
 
 func _on_mute_changed(is_muted: bool) -> void:
 	if _btn_mute != null:
-		_btn_mute.text = "🔇" if is_muted else "🔊"
+		_btn_mute.text = "ЗВУК: ВЫКЛ" if is_muted else "ЗВУК: ВКЛ"
 
 
 func _select_character(char_id: String) -> void:
@@ -376,180 +416,195 @@ func _build_ui() -> void:
 
 
 func _build_top_hud(safe_top: float) -> void:
-	_hud_top = HBoxContainer.new()
-	_hud_top.anchor_left = 0.0
+	# Top: spores + wave on the left, the wave timer in the middle, pause on the right.
+	# Weapons moved to the bottom bar; sound moved into the pause menu.
+	_hud_top = Control.new()
 	_hud_top.anchor_right = 1.0
-	_hud_top.offset_left = 12.0
-	_hud_top.offset_right = -12.0
 	_hud_top.offset_top = safe_top
-	_hud_top.offset_bottom = safe_top + 66.0
+	_hud_top.offset_bottom = safe_top + 70.0
 	_hud_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hud_top)
 
-	var left_col: VBoxContainer = VBoxContainer.new()
-	left_col.add_theme_constant_override("separation", 4)
-	left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_top.add_child(left_col)
+	_spores_box = InkBox.new()
+	_spores_box.fill = InkTheme.GOLD
+	_spores_box.circle = true
+	_spores_box.border_w = 3.5
+	_spores_box.shadow = Vector2(3, 4)
+	_spores_box.pad = Vector4.ZERO
+	_spores_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spores_box.position = Vector2(12, 0)
+	_spores_box.size = Vector2(60, 60)
+	_spores_box.custom_minimum_size = Vector2(60, 60)
+	_hud_top.add_child(_spores_box)
+	var sv: VBoxContainer = VBoxContainer.new()
+	sv.alignment = BoxContainer.ALIGNMENT_CENTER
+	sv.add_theme_constant_override("separation", -7)
+	sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spores_box.add_child(sv)
+	_lbl_spores = InkTheme.label("0", InkTheme.display(), 32, InkTheme.INK, true)
+	_lbl_spores.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sv.add_child(_lbl_spores)
+	var sl: Label = InkTheme.label("СПОР", InkTheme.bold(), 9, InkTheme.INK)
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sv.add_child(sl)
 
-	_lbl_spores = _make_pill(left_col, "🍄 0", Color.html("#f6e29f"), Color(0.96, 0.88, 0.62, 0.40))
-	_lbl_wave = _make_pill(left_col, "Волна 1/10", Color.html("#e2d4c8"), Color(1.0, 1.0, 1.0, 0.18))
+	var wave_tag: InkBox = InkBox.new()
+	wave_tag.fill = InkTheme.PAPER
+	wave_tag.border_w = 2.5
+	wave_tag.shadow = Vector2(2, 3)
+	wave_tag.pad = Vector4(8, 2, 8, 3)
+	wave_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wave_tag.position = Vector2(80, 16)
+	wave_tag.rotation_degrees = -2.0
+	_hud_top.add_child(wave_tag)
+	_lbl_wave = InkTheme.label("ВОЛНА 1/10", InkTheme.bold(), 13, InkTheme.INK)
+	wave_tag.add_child(_lbl_wave)
 
-	# Center Wave Countdown Timer (clear, Brotato-style)
-	var center_box: CenterContainer = CenterContainer.new()
-	center_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_top.add_child(center_box)
+	_timer_box = InkBox.new()
+	_timer_box.fill = InkTheme.PAPER
+	_timer_box.border_w = 3.0
+	_timer_box.shadow = Vector2(3, 4)
+	_timer_box.pad = Vector4(14, -2, 14, 0)
+	_timer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_box.anchor_left = 0.5
+	_timer_box.anchor_right = 0.5
+	_timer_box.offset_left = -52.0
+	_timer_box.offset_right = 52.0
+	_timer_box.offset_top = 2.0
+	_timer_box.offset_bottom = 54.0
+	_hud_top.add_child(_timer_box)
+	_lbl_timer = InkTheme.label("0:20", InkTheme.display(), 46, InkTheme.INK, true)
+	_lbl_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_timer.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_timer_box.add_child(_lbl_timer)
 
-	var timer_panel: PanelContainer = PanelContainer.new()
-	timer_panel.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.04, 0.06, 0.85), Color(1, 1, 1, 0.22), 12, 1))
-	timer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_box.add_child(timer_panel)
-	var tm: MarginContainer = MarginContainer.new()
-	tm.add_theme_constant_override("margin_left", 14)
-	tm.add_theme_constant_override("margin_right", 14)
-	tm.add_theme_constant_override("margin_top", 5)
-	tm.add_theme_constant_override("margin_bottom", 5)
-	tm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	timer_panel.add_child(tm)
-	_lbl_timer = Label.new()
-	_lbl_timer.text = "0:20"
-	_lbl_timer.add_theme_font_size_override("font_size", 22)
-	_lbl_timer.add_theme_color_override("font_color", Color.WHITE)
-	_lbl_timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tm.add_child(_lbl_timer)
-
-	var right_row: HBoxContainer = HBoxContainer.new()
-	right_row.add_theme_constant_override("separation", 5)
-	right_row.alignment = BoxContainer.ALIGNMENT_END
-	right_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_hud_top.add_child(right_row)
-
-	_weapons_box = HBoxContainer.new()
-	_weapons_box.add_theme_constant_override("separation", 3)
-	_weapons_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_row.add_child(_weapons_box)
-
-	_btn_mute = _make_icon_btn("🔇" if AudioManager.muted else "🔊")
-	_btn_mute.pressed.connect(func() -> void: mute_pressed.emit())
-	right_row.add_child(_btn_mute)
-
-	var btn_pause: Button = _make_icon_btn("⏸")
-	btn_pause.pressed.connect(func() -> void: pause_pressed.emit())
-	right_row.add_child(btn_pause)
+	var pause: InkBox = InkBox.new()
+	pause.fill = InkTheme.PAPER
+	pause.circle = true
+	pause.border_w = 3.0
+	pause.shadow = Vector2(2, 3)
+	pause.hit_grow = 10.0
+	pause.pad = Vector4.ZERO
+	pause.anchor_left = 1.0
+	pause.anchor_right = 1.0
+	pause.offset_left = -12.0 - 46.0
+	pause.offset_right = -12.0
+	pause.offset_top = 6.0
+	pause.offset_bottom = 52.0
+	pause.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hud_top.add_child(pause)
+	var bars: Control = Control.new()
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause.add_child(bars)
+	for bx: float in [16.0, 25.0]:
+		var bar: ColorRect = ColorRect.new()
+		bar.color = InkTheme.INK
+		bar.position = Vector2(bx, 14.0)
+		bar.size = Vector2(5.0, 18.0)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bars.add_child(bar)
+	pause.gui_input.connect(func(ev: InputEvent) -> void:
+		var mb: InputEventMouseButton = ev as InputEventMouseButton
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			pause_pressed.emit()
+	)
 
 
 func _build_boss_bar(safe_top: float) -> void:
 	_boss_bar_wrap = VBoxContainer.new()
 	_boss_bar_wrap.anchor_left = 0.0
 	_boss_bar_wrap.anchor_right = 1.0
-	_boss_bar_wrap.offset_left = 44.0
-	_boss_bar_wrap.offset_right = -44.0
-	_boss_bar_wrap.offset_top = safe_top + 68.0
-	_boss_bar_wrap.offset_bottom = safe_top + 104.0
+	_boss_bar_wrap.offset_left = 48.0
+	_boss_bar_wrap.offset_right = -48.0
+	_boss_bar_wrap.offset_top = safe_top + 72.0
+	_boss_bar_wrap.offset_bottom = safe_top + 118.0
+	_boss_bar_wrap.add_theme_constant_override("separation", -4)
 	_boss_bar_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_bar_wrap.visible = false
 	_root.add_child(_boss_bar_wrap)
 
-	_lbl_boss_name = Label.new()
-	_lbl_boss_name.text = "КОСТЯНОЙ ДЖАГГЕРНАУТ"
+	_lbl_boss_name = InkTheme.hud_label("КОРОЛЬ ГНИЛИ", InkTheme.display(), 30)
 	_lbl_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_boss_name.add_theme_font_size_override("font_size", 12)
-	_lbl_boss_name.add_theme_color_override("font_color", Color.html("#ff9c9c"))
 	_boss_bar_wrap.add_child(_lbl_boss_name)
 
-	var boss_track: Panel = Panel.new()
-	boss_track.custom_minimum_size = Vector2(0, 12)
-	boss_track.add_theme_stylebox_override("panel", _make_box(Color(0.05, 0.02, 0.03, 0.9), Color(1.0, 0.3, 0.3, 0.65), 6, 1))
-	boss_track.clip_contents = true
-	_boss_bar_wrap.add_child(boss_track)
-
+	var track: InkBox = InkBox.new()
+	track.fill = InkTheme.PAPER2
+	track.border_w = 3.0
+	track.shadow = Vector2(3, 4)
+	track.pad = Vector4(4, 4, 4, 4)
+	track.custom_minimum_size = Vector2(0, 22)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_bar_wrap.add_child(track)
+	var holder: Control = Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(holder)
 	_boss_fill = ColorRect.new()
-	_boss_fill.color = Color.html("#e11d48")
-	_boss_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
-	boss_track.add_child(_boss_fill)
+	_boss_fill.color = InkTheme.BLOOD
+	_boss_fill.anchor_bottom = 1.0
+	_boss_fill.anchor_right = 1.0
+	_boss_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(_boss_fill)
 
 
 func _build_bottom_hud(safe_bottom: float) -> void:
+	# Bottom: round HP gauge, then weapons above the XP bar. Detailed stats live in «Статы».
 	_hud_bottom = HBoxContainer.new()
 	_hud_bottom.anchor_left = 0.0
 	_hud_bottom.anchor_right = 1.0
 	_hud_bottom.anchor_top = 1.0
 	_hud_bottom.anchor_bottom = 1.0
-	_hud_bottom.offset_left = 14.0
-	_hud_bottom.offset_right = -14.0
-	_hud_bottom.offset_top = -(safe_bottom + 82.0)
+	_hud_bottom.offset_left = 12.0
+	_hud_bottom.offset_right = -12.0
+	_hud_bottom.offset_top = -(safe_bottom + 78.0)
 	_hud_bottom.offset_bottom = -safe_bottom
 	_hud_bottom.add_theme_constant_override("separation", 12)
+	_hud_bottom.alignment = BoxContainer.ALIGNMENT_END
 	_hud_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hud_bottom)
 
-	var orb_col: VBoxContainer = VBoxContainer.new()
-	orb_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	orb_col.add_theme_constant_override("separation", 3)
-	orb_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_bottom.add_child(orb_col)
-
-	var orb_panel: Panel = Panel.new()
-	orb_panel.custom_minimum_size = Vector2(60, 60)
-	orb_panel.clip_contents = true
-	orb_panel.add_theme_stylebox_override("panel", _make_box(Color.html("#1c0b0e"), Color.html("#7a686c"), 30, 3))
-	orb_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	orb_col.add_child(orb_panel)
-
-	_hp_orb_fill = ColorRect.new()
-	_hp_orb_fill.color = Color.html("#d92638")
-	_hp_orb_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
-	orb_panel.add_child(_hp_orb_fill)
-
-	_lbl_hp = Label.new()
-	_lbl_hp.text = "100"
-	_lbl_hp.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_lbl_hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_hp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_lbl_hp.add_theme_font_size_override("font_size", 17)
-	_lbl_hp.add_theme_color_override("font_color", Color.WHITE)
-	orb_panel.add_child(_lbl_hp)
-
-	_lbl_lvl = Label.new()
-	_lbl_lvl.text = "LVL 1"
-	_lbl_lvl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_lvl.add_theme_font_size_override("font_size", 11)
-	_lbl_lvl.add_theme_color_override("font_color", Color.html("#ffd166"))
-	orb_col.add_child(_lbl_lvl)
+	_hp_orb = HpOrb.new()
+	_hp_orb.custom_minimum_size = Vector2(74, 74)
+	_hp_orb.size_flags_vertical = Control.SIZE_SHRINK_END
+	_hud_bottom.add_child(_hp_orb)
 
 	var right_col: VBoxContainer = VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.size_flags_vertical = Control.SIZE_SHRINK_END
-	right_col.add_theme_constant_override("separation", 6)
+	right_col.add_theme_constant_override("separation", 8)
 	right_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_bottom.add_child(right_col)
 
-	var xp_track: Panel = Panel.new()
-	xp_track.custom_minimum_size = Vector2(0, 11)
-	xp_track.clip_contents = true
-	xp_track.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.04, 0.08, 0.88), Color(0.96, 0.88, 0.62, 0.45), 6, 1))
-	right_col.add_child(xp_track)
+	_weapons_box = HBoxContainer.new()
+	_weapons_box.add_theme_constant_override("separation", 8)
+	_weapons_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_col.add_child(_weapons_box)
 
+	var xp_row: HBoxContainer = HBoxContainer.new()
+	xp_row.add_theme_constant_override("separation", 8)
+	xp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_col.add_child(xp_row)
+	_lbl_lvl = InkTheme.hud_label("УР. 1", InkTheme.bold(), 13, InkTheme.GOLD)
+	_lbl_lvl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xp_row.add_child(_lbl_lvl)
+	var xp_track: InkBox = InkBox.new()
+	xp_track.fill = InkTheme.PAPER2
+	xp_track.border_w = 2.5
+	xp_track.shadow = Vector2(2, 3)
+	xp_track.pad = Vector4(3, 3, 3, 3)
+	xp_track.custom_minimum_size = Vector2(0, 16)
+	xp_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	xp_track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xp_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	xp_row.add_child(xp_track)
+	var xp_holder: Control = Control.new()
+	xp_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	xp_track.add_child(xp_holder)
 	_xp_fill = ColorRect.new()
-	_xp_fill.color = Color.html("#e8c472")
-	_xp_fill.anchor_left = 0.0
-	_xp_fill.anchor_top = 0.0
+	_xp_fill.color = InkTheme.GOLD
 	_xp_fill.anchor_bottom = 1.0
 	_xp_fill.anchor_right = 0.0
-	xp_track.add_child(_xp_fill)
-
-	var stats_row: HBoxContainer = HBoxContainer.new()
-	stats_row.add_theme_constant_override("separation", 12)
-	right_col.add_child(stats_row)
-
-	_lbl_dmg = _make_stat_lbl("⚔️ 100%")
-	_lbl_spd = _make_stat_lbl("⚡ 100%")
-	_lbl_crit = _make_stat_lbl("🎯 8%")
-	_lbl_armor = _make_stat_lbl("🛡️ 0")
-	stats_row.add_child(_lbl_dmg)
-	stats_row.add_child(_lbl_spd)
-	stats_row.add_child(_lbl_crit)
-	stats_row.add_child(_lbl_armor)
+	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	xp_holder.add_child(_xp_fill)
 
 
 func _build_start_screen() -> void:
@@ -667,6 +722,10 @@ func _build_pause_modal() -> void:
 	var btn_restart: Button = _make_secondary_btn("ЗАНОВО")
 	btn_restart.pressed.connect(func() -> void: restart_pressed.emit())
 	card.add_child(btn_restart)
+
+	_btn_mute = _make_secondary_btn("ЗВУК: ВЫКЛ" if AudioManager.muted else "ЗВУК: ВКЛ")
+	_btn_mute.pressed.connect(func() -> void: mute_pressed.emit())
+	card.add_child(_btn_mute)
 
 	var btn_menu: Button = _make_secondary_btn("ВЫБОР ГЕРОЯ")
 	btn_menu.pressed.connect(func() -> void: show_start_screen())

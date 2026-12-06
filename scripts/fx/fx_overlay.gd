@@ -4,6 +4,8 @@ extends Control
 var ctx: Node = null
 var camera: Camera3D = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _banner_seen: String = ""
+var _banner_start_ms: int = 0
 
 
 func _ready() -> void:
@@ -29,7 +31,7 @@ func _draw() -> void:
 	var sz: Vector2 = size
 	var w: float = sz.x
 	var h: float = sz.y
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = InkTheme.bold() # damage numbers in the same hand-lettered family as the UI
 
 	# 1. Softened Player Projectile Trails (Priority 3 — dynamically dimmed when >24 bullets)
 	var b_count: int = ctx.bullets.size()
@@ -119,39 +121,58 @@ func _draw() -> void:
 		draw_string_outline(font, pos_txt, ft.text, HORIZONTAL_ALIGNMENT_CENTER, 220.0, ft.size, 3 if ft.is_important else 2, out_col)
 		draw_string(font, pos_txt, ft.text, HORIZONTAL_ALIGNMENT_CENTER, 220.0, ft.size, col)
 
-	# 5. Wave / Event Banner
-	if ctx.banner_timer > 0.0 and not String(ctx.banner_text).is_empty():
-		var a: float = minf(1.0, ctx.banner_timer * 1.5)
-		var bw: float = minf(w - 36.0, 380.0)
-		var bh: float = 36.0
-		var bx: float = (w - bw) * 0.5
-		var by: float = 108.0
-		draw_rect(Rect2(bx, by, bw, bh), Color(0.055, 0.031, 0.047, 0.82 * a))
-		draw_rect(Rect2(bx, by, bw, bh), Color(1.0, 0.65, 0.35, 0.62 * a), false, 1.6)
-		draw_string(font, Vector2(bx, by + 23.0), ctx.banner_text, HORIZONTAL_ALIGNMENT_CENTER, bw, 13, Color(1.0, 1.0, 1.0, a))
+	# 5. Wave / Event Banner — gold paper strip in the empty middle of the corridor
+	#    (not over the enemy spawn line), pops in and fades out.
+	var banner: String = String(ctx.banner_text)
+	if ctx.banner_timer > 0.0 and not banner.is_empty():
+		if banner != _banner_seen:
+			_banner_seen = banner
+			_banner_start_ms = Time.get_ticks_msec()
+		var age: float = float(Time.get_ticks_msec() - _banner_start_ms) / 1000.0
+		var a: float = minf(1.0, ctx.banner_timer * 3.0)
+		var pop: float = 1.0 + 0.35 * maxf(0.0, 1.0 - age / 0.18)
+		var dfont: Font = InkTheme.display()
+		var fs: int = 38
+		var tw: float = dfont.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var bw: float = minf(w - 36.0, tw + 44.0)
+		var bh: float = 50.0
+		var center: Vector2 = Vector2(w * 0.5, h * 0.40)
+		draw_set_transform(center, deg_to_rad(-2.0), Vector2(pop, pop))
+		var r: Rect2 = Rect2(-bw * 0.5, -bh * 0.5, bw, bh)
+		draw_rect(Rect2(r.position + Vector2(4, 5), r.size), Color(InkTheme.INK, a))
+		draw_rect(r, Color(InkTheme.GOLD, a))
+		draw_rect(r, Color(InkTheme.INK, a), false, 3.0)
+		draw_string_outline(dfont, Vector2(r.position.x, 13.0), banner, HORIZONTAL_ALIGNMENT_CENTER, bw, fs, 2, Color(InkTheme.INK, a))
+		draw_string(dfont, Vector2(r.position.x, 13.0), banner, HORIZONTAL_ALIGNMENT_CENTER, bw, fs, Color(InkTheme.INK, a))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# 6. Clean Combo Counter & OVERDRIVE Bar
+	# 6. Combo Counter & Overdrive bar (under the pause button, top-right)
 	if ctx.game_state == "playing" and (ctx.combo >= 3 or ctx.overdrive_meter > 0.0 or ctx.overdrive_timer > 0.0):
-		var rx: float = w - 14.0
-		var ry: float = 84.0
+		var rx: float = w - 12.0
+		var ry: float = 108.0 + (70.0 if ctx.room != null and ctx.room.is_boss else 0.0) # stay below the boss bar
+		var dfont2: Font = InkTheme.display()
 		if ctx.combo >= 3:
-			var sc: float = 1.0 + ctx.combo_pop * 0.22
-			var txt: String = "x%d" % ctx.combo
-			var fsize: int = roundi(17.0 * sc)
-			var c_col: Color = Color.html("#ffd166") if ctx.overdrive_timer > 0.0 else (Color.html("#ff7b36") if ctx.combo >= 12 else Color.html("#a6ff4d"))
-			draw_string_outline(font, Vector2(rx - 140.0, ry), txt, HORIZONTAL_ALIGNMENT_RIGHT, 140.0, fsize, 3, Color.html("#050507"))
-			draw_string(font, Vector2(rx - 140.0, ry), txt, HORIZONTAL_ALIGNMENT_RIGHT, 140.0, fsize, c_col)
+			var sc: float = 1.0 + ctx.combo_pop * 0.25
+			var txt: String = "×%d" % ctx.combo
+			var fsize: int = roundi(40.0 * sc)
+			var c_col: Color = InkTheme.GOLD if ctx.overdrive_timer > 0.0 or ctx.combo >= 12 else InkTheme.GO
+			draw_string_outline(dfont2, Vector2(rx - 160.0, ry), txt, HORIZONTAL_ALIGNMENT_RIGHT, 160.0, fsize, 9, InkTheme.INK)
+			draw_string(dfont2, Vector2(rx - 160.0, ry), txt, HORIZONTAL_ALIGNMENT_RIGHT, 160.0, fsize, c_col)
 
-		var bar_w: float = 96.0
-		var bar_h: float = 8.0
+		var bar_w: float = 100.0
+		var bar_h: float = 12.0
 		var bx: float = rx - bar_w
-		var by: float = ry + 8.0
-		var pct: float = clampf(ctx.overdrive_timer / 4.2, 0.0, 1.0) if ctx.overdrive_timer > 0.0 else clampf(ctx.overdrive_meter / 100.0, 0.0, 1.0)
-		draw_rect(Rect2(bx - 1.5, by - 1.5, bar_w + 3.0, bar_h + 3.0), Color(0.02, 0.02, 0.04, 0.82))
-		draw_rect(Rect2(bx, by, bar_w * pct, bar_h), Color.html("#ff9e22") if ctx.overdrive_timer > 0.0 else Color.html("#38bdf8"))
-		var od_lbl: String = "🔥 OVERDRIVE!" if ctx.overdrive_timer > 0.0 else "OVERDRIVE"
-		draw_string_outline(font, Vector2(rx - 130.0, by + bar_h + 11.0), od_lbl, HORIZONTAL_ALIGNMENT_RIGHT, 130.0, 9, 2, Color.html("#050507"))
-		draw_string(font, Vector2(rx - 130.0, by + bar_h + 11.0), od_lbl, HORIZONTAL_ALIGNMENT_RIGHT, 130.0, 9, Color.html("#fef08a") if ctx.overdrive_timer > 0.0 else Color.html("#cbd5e1"))
+		var by: float = ry + 10.0
+		var od_on: bool = ctx.overdrive_timer > 0.0
+		var pct: float = clampf(ctx.overdrive_timer / 4.2, 0.0, 1.0) if od_on else clampf(ctx.overdrive_meter / 100.0, 0.0, 1.0)
+		draw_rect(Rect2(bx + 2.0, by + 3.0, bar_w, bar_h), InkTheme.INK)
+		draw_rect(Rect2(bx, by, bar_w, bar_h), InkTheme.PAPER2)
+		draw_rect(Rect2(bx + 2.0, by + 2.0, (bar_w - 4.0) * pct, bar_h - 4.0), Color("#ff9e22") if od_on else InkTheme.SKY)
+		draw_rect(Rect2(bx, by, bar_w, bar_h), InkTheme.INK, false, 2.5)
+		var od_lbl: String = "ОВЕРДРАЙВ!" if od_on else "ОВЕРДРАЙВ"
+		var bfont: Font = InkTheme.bold()
+		draw_string_outline(bfont, Vector2(rx - 140.0, by + bar_h + 13.0), od_lbl, HORIZONTAL_ALIGNMENT_RIGHT, 140.0, 11, 5, InkTheme.INK)
+		draw_string(bfont, Vector2(rx - 140.0, by + bar_h + 13.0), od_lbl, HORIZONTAL_ALIGNMENT_RIGHT, 140.0, 11, InkTheme.GOLD if od_on else InkTheme.PAPER)
 
 	# 7. Subtle Overdrive warm border pulse
 	if ctx.overdrive_timer > 0.0:

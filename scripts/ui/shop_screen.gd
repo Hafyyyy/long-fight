@@ -57,6 +57,7 @@ var _spores_box: InkBox = null
 var _spores_lbl: Label = null
 var _sub_lbl: Label = null
 var _keeper: TextureRect = null
+var _keeper_base: Vector2 = Vector2.ZERO
 var _say_box: InkBox = null
 var _say_lbl: RichTextLabel = null
 var _rows: VBoxContainer = null
@@ -78,9 +79,22 @@ var _stats_box: InkBox = null
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_font_d = load("res://assets/ui/fonts/AmaticSC-Bold.ttf") as Font
 	_font_b = _shantell(500)
 	_font_bb = _shantell(800)
+
+
+## Shopkeeper idle: continuous sine "breathing" (bob + soft squash + slight sway),
+## driven by time so it never snaps or reverses abruptly.
+func _process(_delta: float) -> void:
+	if not visible or _keeper == null:
+		return
+	var t: float = float(Time.get_ticks_msec()) / 1000.0
+	var breath: float = sin(t * 1.9)
+	_keeper.position = _keeper_base + Vector2(0.0, -1.2 * (breath + 1.0))
+	_keeper.scale = Vector2(1.0 + 0.012 * breath, 1.0 - 0.016 * breath)
+	_keeper.rotation_degrees = sin(t * 0.95) * 1.4
 
 
 func _shantell(weight: int) -> Font:
@@ -325,9 +339,7 @@ func _build_keeper() -> void:
 	_keeper.pivot_offset = Vector2(62, 124)
 	_keeper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_col.add_child(_keeper)
-	var bob: Tween = create_tween().set_loops()
-	bob.tween_property(_keeper, "scale", Vector2(1.02, 0.97), 1.7).set_trans(Tween.TRANS_SINE)
-	bob.tween_property(_keeper, "scale", Vector2(1.0, 1.0), 1.7).set_trans(Tween.TRANS_SINE)
+	_keeper_base = _keeper.position
 
 	_say_box = _ink(PAPER, Vector2(COL_W - 138 - 18, 0))
 	_say_box.pad = Vector4(14, 8, 14, 8)
@@ -1267,8 +1279,22 @@ func _tex(path: String) -> Texture2D:
 	if path.is_empty():
 		return null
 	if not _tex_cache.has(path):
-		_tex_cache[path] = load(path) as Texture2D
+		_tex_cache[path] = _mipmapped(load(path) as Texture2D)
 	return _tex_cache[path] as Texture2D
+
+
+## Sprites are 256–512px but drawn at 60–124px. Without mipmaps the ink outlines
+## flicker as soon as anything scales or slides — so build a mipmapped copy.
+func _mipmapped(src: Texture2D) -> Texture2D:
+	if src == null:
+		return null
+	var img: Image = src.get_image()
+	if img == null:
+		return src
+	if img.is_compressed():
+		img.decompress()
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 ## Taps: press squashes the control a little; release inside fires `cb`.

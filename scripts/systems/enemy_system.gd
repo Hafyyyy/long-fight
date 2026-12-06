@@ -106,7 +106,7 @@ func spawn_pinata_mushroom() -> void:
 	e.ai_state = "pinata"
 	e.pinata_dir = -start_side
 	ctx.enemies.append(e)
-	ctx.show_banner("⭐ ЗОЛОТОЙ ГРИБ-ПИНЬЯТА! УСПЕЙ РАЗБИТЬ!", 1.7)
+	ctx.show_banner("ЗОЛОТОЙ ГРИБ! УСПЕЙ РАЗБИТЬ!", 1.7)
 
 
 func spawn_corridor_formation() -> void:
@@ -636,6 +636,10 @@ func update_enemies(dt: float) -> void:
 				ctx.factory.set_standee_flash(e.mesh, "slow" if e.slow_timer > 0.0 else "normal")
 		if e.squash > 0.0:
 			e.squash = maxf(0.0, e.squash - dt * 2.4)
+		if absf(e.hit_tilt_x) > 0.002:
+			e.hit_tilt_x = lerpf(e.hit_tilt_x, 0.0, clampf(dt * 10.0, 0.0, 1.0))
+		if absf(e.hit_tilt_z) > 0.002:
+			e.hit_tilt_z = lerpf(e.hit_tilt_z, 0.0, clampf(dt * 10.0, 0.0, 1.0))
 		if e.slow_timer > 0.0:
 			e.slow_timer -= dt
 			if e.slow_timer <= 0.0:
@@ -732,11 +736,11 @@ func update_enemies(dt: float) -> void:
 		if is_instance_valid(e.mesh):
 			var hop_y: float = absf(sin(e.hop_phase * 0.5)) * 0.08 if e.is_boss else absf(sin(e.hop_phase)) * 0.14
 			e.mesh.position = Vector3(e.x, hop_y, e.z)
-			e.mesh.rotation.z = sin(e.hop_phase) * (0.05 if e.is_boss else 0.13)
+			e.mesh.rotation.z = sin(e.hop_phase) * (0.05 if e.is_boss else 0.13) + e.hit_tilt_z
 			if e.mesh.has_meta("card_pivot"):
 				var pivot: Node3D = e.mesh.get_meta("card_pivot") as Node3D
 				var base_tilt: float = float(e.mesh.get_meta("base_tilt_x"))
-				pivot.rotation.x = base_tilt - e.squash * 0.42
+				pivot.rotation.x = base_tilt - e.squash * 0.42 + e.hit_tilt_x
 			var bs: float = e.base_scale
 			e.mesh.scale = Vector3((1.0 + e.squash * 0.28) * bs, (1.0 - e.squash * 0.20) * bs, bs)
 
