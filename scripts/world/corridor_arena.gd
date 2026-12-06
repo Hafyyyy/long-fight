@@ -25,6 +25,7 @@ var floor_mesh: MeshInstance3D = null
 var floor_mat: StandardMaterial3D = null
 var stone_mat: StandardMaterial3D = null
 var prop_mat: StandardMaterial3D = null
+var prop_mat_mirror: StandardMaterial3D = null # left wall: mirrored via UV, not negative scale
 var trim_mat: StandardMaterial3D = null
 var spore_teal_mat: StandardMaterial3D = null
 var spore_amber_mat: StandardMaterial3D = null
@@ -77,6 +78,7 @@ func apply_biome(room_index: int) -> void:
 		stone_mat.albedo_color = b.wall_tint
 	if prop_mat != null:
 		prop_mat.albedo_color = b.prop_tint
+		prop_mat_mirror.albedo_color = b.prop_tint
 	if player_light != null:
 		player_light.light_color = b.player_light
 	for i: int in range(torch_lights.size()):
@@ -195,6 +197,11 @@ func _setup_materials() -> void:
 	prop_mat.alpha_scissor_threshold = 0.42
 	prop_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	prop_mat.roughness = 0.9
+	# A negative scale flips the quad's normal and the left-wall mushrooms came out
+	# darker than the right ones; mirror the texture instead.
+	prop_mat_mirror = prop_mat.duplicate() as StandardMaterial3D
+	prop_mat_mirror.uv1_scale = Vector3(-1.0, 1.0, 1.0)
+	prop_mat_mirror.uv1_offset = Vector3(1.0, 0.0, 0.0)
 
 	trim_mat = StandardMaterial3D.new()
 	trim_mat.albedo_color = Color.html("#16121c")
@@ -223,6 +230,9 @@ func _build_floor_and_ao() -> void:
 		var ao_mat: StandardMaterial3D = StandardMaterial3D.new()
 		ao_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		ao_mat.albedo_texture = _create_wall_ao_tex(side < 0.0)
+		# clamp, not repeat: with repeat the filter pulls the dark wall edge onto the
+		# transparent inner edge and draws a thin black line down the corridor
+		ao_mat.texture_repeat = false
 		ao_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		ao_mat.no_depth_test = false
 		ao_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -275,10 +285,10 @@ func _build_segments() -> void:
 				var s: float = 0.72 + float((absi(roundi(z_pos)) + k * 3 + idx) % 4) * 0.14
 				pivot.position = Vector3(side * (wall_x - 0.05 + float(k % 2) * 0.25), -0.05, zo)
 				pivot.rotation = Vector3(-0.15, side * (0.28 + float(k % 2) * 0.14), 0.0)
-				pivot.scale = Vector3(side * s, s, 1.0)
+				pivot.scale = Vector3(s, s, 1.0)
 				var shroom: MeshInstance3D = MeshInstance3D.new()
 				shroom.mesh = prop_quad
-				shroom.material_override = prop_mat
+				shroom.material_override = prop_mat_mirror if side < 0.0 else prop_mat
 				shroom.position = Vector3(0.0, 1.8, 0.0)
 				shroom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				pivot.add_child(shroom)

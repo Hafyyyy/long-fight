@@ -641,8 +641,18 @@ func _update_player_movement(dt: float) -> void:
 			player_mesh.rotation.z = player.tilt
 			player_mesh.visible = not (player.invuln > 0.0 and int(player.invuln * 20.0) % 2 == 0)
 			if player_mesh.has_meta("card_pivot"):
+				# Turn = squash the card to a sliver and mirror the texture (UV), never a
+				# negative scale: that flips the card's normal and the lights hit its back,
+				# so the hero went dark whenever he faced left.
 				var pivot: Node3D = player_mesh.get_meta("card_pivot") as Node3D
-				pivot.scale.x = lerpf(pivot.scale.x, player.facing, clampf(dt * 18.0, 0.0, 1.0))
+				var flip: float = lerpf(float(pivot.get_meta("flip", 1.0)), player.facing, clampf(dt * 18.0, 0.0, 1.0))
+				pivot.set_meta("flip", flip)
+				pivot.scale.x = maxf(0.06, absf(flip))
+				var cmat: StandardMaterial3D = player_mesh.get_meta("card_mat") as StandardMaterial3D
+				var mirror: bool = flip < 0.0
+				if cmat != null and (cmat.uv1_scale.x < 0.0) != mirror:
+					cmat.uv1_scale.x = -1.0 if mirror else 1.0
+					cmat.uv1_offset.x = 1.0 if mirror else 0.0
 		arena.update_player_light(player.x, player.z)
 
 
