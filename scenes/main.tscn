@@ -1,0 +1,38 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/world/corridor_arena.gd" id="2_arena"]
+[ext_resource type="Script" path="res://scripts/fx/fx_overlay.gd" id="3_fx"]
+[ext_resource type="Script" path="res://scripts/ui/game_hud.gd" id="4_hud"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="CorridorArena" type="Node3D" parent="."]
+script = ExtResource("2_arena")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.694658, 0.71934, 0, -0.71934, 0.694658, 0, 14.2, 14)
+current = true
+fov = 48.0
+near = 0.5
+far = 75.0
+
+[node name="DynamicRoot" type="Node3D" parent="."]
+
+[node name="FXLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="FXOverlay" type="Control" parent="FXLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_fx")
+
+[node name="GameHUD" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("4_hud")

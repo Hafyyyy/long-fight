@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Corridor Pit — Prototype v0.1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="game-shell">
+      <canvas id="game-canvas"></canvas>
+      <canvas id="fx-canvas"></canvas>
+
+      <!-- Top HUD -->
+      <div id="hud-top" class="hud hidden">
+        <div class="hud-left-top">
+          <div class="pill gold-pill">
+            <span class="icon">🪙</span>
+            <span id="hud-gold">0</span>
+          </div>
+          <div class="pill room-pill">
+            <span id="hud-room">Комната 1/3</span>
+          </div>
+        </div>
+
+        <div class="hud-right-top">
+          <div id="hud-weapons" class="weapons-strip"></div>
+          <button id="btn-mute" class="icon-btn" title="Звук">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="Пауза">⏸</button>
+        </div>
+      </div>
+
+      <!-- Left Vertical Progress Bar -->
+      <div id="progress-wrap" class="hud hidden">
+        <div class="progress-skull">💀</div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+          <div id="progress-marker" class="progress-marker"></div>
+        </div>
+      </div>
+
+      <!-- Bottom HUD -->
+      <div id="hud-bottom" class="hud hidden">
+        <div class="hp-orb-wrap">
+          <div class="hp-orb">
+            <div id="hp-orb-fill" class="hp-orb-fill"></div>
+            <span id="hud-hp" class="hp-orb-text">100</span>
+          </div>
+          <div class="lvl-badge">LVL <span id="hud-lvl">1</span></div>
+        </div>
+
+        <div class="xp-stats-wrap">
+          <div class="xp-bar-track">
+            <div id="xp-bar-fill" class="xp-bar-fill"></div>
+          </div>
+          <div id="hud-stats" class="mini-stats">
+            <span>⚔️ <b id="stat-dmg">100%</b></span>
+            <span>⚡ <b id="stat-spd">100%</b></span>
+            <span>🎯 <b id="stat-crit">10%</b></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boss HP Bar -->
+      <div id="boss-bar-wrap" class="hidden">
+        <div class="boss-name" id="boss-name">КОСТЯНОЙ ДЖАГГЕРНАУТ</div>
+        <div class="boss-track">
+          <div id="boss-fill" class="boss-fill"></div>
+        </div>
+      </div>
+
+      <!-- Start Screen -->
+      <div id="screen-start" class="overlay">
+        <div class="card start-card">
+          <div class="badge">FUNGAL ART TEST v0.3</div>
+          <h1>CORRIDOR<br /><span>PIT</span></h1>
+          <p class="subtitle">
+            Грибная шахта в стиле «картонного 2.5D»: чистильщик агентства, рикошеты и слияния оружия.
+          </p>
+          <div class="controls-hint">
+            <div>📱 <b>Телефон / Мышь:</b> тяни пальцем или мышкой</div>
+            <div>⌨️ <b>ПК:</b> WASD или стрелки</div>
+          </div>
+          <button id="btn-start" class="primary-btn">В БОЙ</button>
+        </div>
+      </div>
+
+      <!-- Level Up / Upgrade Modal -->
+      <div id="screen-upgrade" class="overlay hidden">
+        <div class="card modal-card">
+          <div class="modal-header">
+            <h2 id="upgrade-title">НОВЫЙ УРОВЕНЬ!</h2>
+            <p id="upgrade-subtitle">Выбери усиление или слияние</p>
+          </div>
+          <div id="upgrade-choices" class="choices-list"></div>
+          <div class="modal-footer">
+            <button id="btn-reroll" class="secondary-btn">
+              🎲 Реролл (<span id="reroll-cost">15</span> 🪙)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diegetic 3D Fungal Doorway Route HUD -->
+      <div id="fork-hud" class="fork-hud hidden">
+        <div class="fork-route-top">
+          <div id="fork-route-nodes" class="fork-route-nodes"></div>
+          <div id="fork-route-title" class="fork-route-title">ВЫБЕРИ ГРИБНОЙ ПРОХОД</div>
+        </div>
+        <div id="fork-door-info" class="fork-door-info">
+          <div class="fork-door-info-head">
+            <span id="fork-door-icon" class="fork-door-icon">🍄</span>
+            <div class="fork-door-titles">
+              <div class="fork-door-name-row">
+                <span id="fork-door-name" class="fork-door-name">Грибной проход</span>
+                <span id="fork-door-tag" class="fork-door-tag">ПУТЬ</span>
+              </div>
+              <div id="fork-door-desc" class="fork-door-desc">Подведи героя к арке или нажми на неё</div>
+            </div>
+          </div>
+          <div class="fork-door-hint">▲ Зайди в арку героем или тапни по двери</div>
+        </div>
+      </div>
+
+      <!-- Pause Modal -->
+      <div id="screen-pause" class="overlay hidden">
+        <div class="card modal-card small-card">
+          <h2>ПАУЗА</h2>
+          <button id="btn-resume" class="primary-btn">ПРОДОЛЖИТЬ</button>
+          <button id="btn-restart-pause" class="secondary-btn">ЗАНОВО</button>
+        </div>
+      </div>
+
+      <!-- Game Over / Victory Modal -->
+      <div id="screen-end" class="overlay hidden">
+        <div class="card modal-card small-card">
+          <div id="end-badge" class="badge">ПОРАЖЕНИЕ</div>
+          <h2 id="end-title">ТЫ ПАЛ В КОРИДОРЕ</h2>
+          <div id="end-summary" class="end-summary"></div>
+          <button id="btn-restart" class="primary-btn">ЕЩЁ РАЗ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

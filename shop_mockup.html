@@ -1,0 +1,3312 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Corridor Pit — Магазин: Было / Стало (UX & UI Макеты)</title>
+<style>
+@font-face {
+  font-family: 'Pangolin';
+  src: url('./assets/ui/fonts/Pangolin-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'RubikDirt';
+  src: url('./assets/ui/fonts/RubikDirt-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+:root {
+  --ink: #140f0c;
+  --t1: #d6d3d1;
+  --t2: #60a5fa;
+  --t3: #c084fc;
+  --t4: #fbbf24;
+  --pos: #86efac;
+  --neg: #fca5a5;
+  --gold: #fcd34d;
+  --amber: #f59e0b;
+}
+
+* { box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 0%, #1c1922 0%, #0d0b10 70%);
+  color: #f4efe6;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================================================
+   TOP WORKBENCH SWITCHER BAR (OUTSIDE PHONE VIEWPORT)
+   ========================================================= */
+.workbench-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  background: rgba(15, 13, 19, 0.94);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  flex-wrap: wrap;
+  z-index: 100;
+}
+
+.wb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wb-brand img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.wb-brand-title {
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.4px;
+  color: #fde68a;
+}
+.wb-brand-sub {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.wb-tabs {
+  display: flex;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wb-tab {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wb-tab:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.wb-tab.active {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  color: #140f0c;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+}
+.wb-tab.active-old {
+  background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+  color: #fff;
+}
+
+.wb-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wb-btn {
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.06);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.wb-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.wb-btn.active {
+  border-color: #84cc16;
+  background: rgba(132, 204, 22, 0.18);
+  color: #d9f99d;
+}
+
+/* =========================================================
+   STAGE & SCALED 540x960 PHONE FRAMES
+   ========================================================= */
+.stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 14px 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+.phone-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  justify-content: center;
+}
+
+.phone-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #cbd5e1;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 4px 12px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.phone-label .tag-old { color: #fda4af; }
+.phone-label .tag-new { color: #bef264; }
+
+.phone-scaler {
+  position: relative;
+  /* Width and height computed dynamically in JS to fit viewport cleanly */
+}
+
+.phone-bezel {
+  width: 540px;
+  height: 960px;
+  transform-origin: top left;
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.75),
+    0 0 0 4px #24202b,
+    0 0 0 6px rgba(255, 255, 255, 0.08);
+  background: #14090c;
+}
+
+/* Side notes panel (only in single-phone mode on wide screens) */
+.notes-panel {
+  width: 310px;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: rgba(22, 19, 28, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.notes-panel h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #fde68a;
+  letter-spacing: 0.3px;
+}
+.notes-panel ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #d1d5db;
+}
+.notes-panel li strong { color: #fff; }
+.notes-hint {
+  font-size: 11.5px;
+  color: #a3e635;
+  background: rgba(132, 204, 22, 0.1);
+  border: 1px solid rgba(132, 204, 22, 0.28);
+  border-radius: 10px;
+  padding: 9px 11px;
+  line-height: 1.4;
+}
+
+@media (max-width: 1040px) {
+  .notes-panel { display: none; }
+}
+
+/* =========================================================
+   SHARED SIMULATED 3D CORRIDOR BACKDROP (540x960)
+   ========================================================= */
+.corridor-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #13080a;
+}
+.corridor-floor {
+  position: absolute;
+  inset: 0;
+  background-image: url('./assets/textures/floor_fungal.jpg');
+  background-size: 230px 230px;
+  filter: sepia(0.45) hue-rotate(48deg) saturate(1.25) brightness(0.42);
+  transform: perspective(480px) rotateX(28deg) scale(1.25);
+  transform-origin: 50% 70%;
+}
+.corridor-wall-left,
+.corridor-wall-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 96px;
+  background-image: url('./assets/textures/wall_fungal.jpg');
+  background-size: 140px 140px;
+  filter: sepia(0.6) hue-rotate(-14deg) saturate(1.15) brightness(0.48);
+}
+.corridor-wall-left {
+  left: -10px;
+  box-shadow: inset -28px 0 32px rgba(0, 0, 0, 0.85);
+}
+.corridor-wall-right {
+  right: -10px;
+  transform: scaleX(-1);
+  box-shadow: inset -28px 0 32px rgba(0, 0, 0, 0.85);
+}
+.corridor-torch-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 14% 18%, rgba(251, 146, 60, 0.32), transparent 38%),
+    radial-gradient(circle at 86% 16%, rgba(132, 204, 59, 0.25), transparent 36%),
+    radial-gradient(circle at 50% 62%, rgba(255, 218, 140, 0.22), transparent 52%),
+    linear-gradient(180deg, rgba(16, 7, 10, 0.85) 0%, rgba(16, 7, 10, 0.2) 32%, rgba(12, 6, 8, 0.72) 100%);
+  pointer-events: none;
+}
+.corridor-prop-l {
+  position: absolute;
+  left: 16px;
+  top: 72px;
+  width: 92px;
+  opacity: 0.72;
+  filter: drop-shadow(0 6px 8px rgba(0,0,0,0.8)) hue-rotate(42deg) saturate(1.3) brightness(0.78);
+  pointer-events: none;
+}
+.corridor-prop-r {
+  position: absolute;
+  right: 14px;
+  top: 60px;
+  width: 84px;
+  transform: scaleX(-1);
+  opacity: 0.72;
+  filter: drop-shadow(0 6px 8px rgba(0,0,0,0.8)) hue-rotate(42deg) saturate(1.3) brightness(0.78);
+  pointer-events: none;
+}
+.corridor-hero {
+  position: absolute;
+  left: 50%;
+  top: 98px;
+  transform: translateX(-50%);
+  width: 84px;
+  filter: drop-shadow(0 8px 10px rgba(0,0,0,0.85));
+  pointer-events: none;
+}
+.corridor-barrel {
+  position: absolute;
+  left: 34%;
+  top: 124px;
+  width: 44px;
+  opacity: 0.9;
+  filter: drop-shadow(0 6px 6px rgba(0,0,0,0.85));
+  pointer-events: none;
+}
+
+/* Floating glowing spore particles */
+.spore-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 10px 3px rgba(250, 204, 21, 0.65);
+  animation: floatSpore 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.spore-dot.teal {
+  background: #84cc3b;
+  box-shadow: 0 0 10px 3px rgba(132, 204, 59, 0.65);
+}
+@keyframes floatSpore {
+  0%, 100% { transform: translateY(0px) translateX(0px) scale(0.85); opacity: 0.4; }
+  50% { transform: translateY(-22px) translateX(8px) scale(1.15); opacity: 0.95; }
+}
+
+/* =========================================================
+   MODE 1: "БЫЛО" (FAITHFUL COPY OF CURRENT game_hud.gd)
+   ========================================================= */
+.old-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 5, 10, 0.80);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.old-modal {
+  width: 500px;
+  background: rgba(22, 14, 22, 0.97);
+  border: 2px solid rgba(255, 158, 89, 0.45);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.old-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.old-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+.old-pill {
+  background: rgba(15, 10, 14, 0.86);
+  border: 1px solid rgba(245, 224, 158, 0.55);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 13px;
+  color: #f6e29f;
+}
+.old-stats {
+  text-align: center;
+  font-size: 11px;
+  color: #cbd5e1;
+  letter-spacing: 0.2px;
+}
+.old-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.old-card {
+  background: rgba(28, 20, 31, 0.96);
+  border: 2px solid #d6d3d1;
+  border-radius: 12px;
+  padding: 8px 9px;
+  min-height: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.old-card.sold {
+  background: rgba(18, 15, 20, 0.65);
+  border-color: rgba(89, 89, 97, 0.45);
+}
+.old-card-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.old-card-ico { font-size: 18px; }
+.old-card-name {
+  flex: 1;
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.old-card.sold .old-card-name { color: #8c8c99; }
+.old-lock {
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  background: rgba(25, 20, 31, 0.8);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.old-pros {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #86efac;
+}
+.old-card.sold .old-pros { color: #808085; }
+.old-cons {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #fca5a5;
+}
+.old-buy {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: #2f7d47;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.old-buy.merge { background: #2563eb; }
+.old-buy:disabled {
+  background: rgba(36, 31, 41, 0.85);
+  color: rgba(255,255,255,0.4);
+  border-color: rgba(255,255,255,0.12);
+  cursor: default;
+}
+.old-wlabel {
+  font-size: 11px;
+  color: #c7c2d1;
+}
+.old-wrow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.old-wslot {
+  height: 52px;
+  border-radius: 9px;
+  border: 1px solid #d6d3d1;
+  background: rgba(26, 20, 31, 0.92);
+  color: #d6d3d1;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.old-wslot.sel {
+  background: rgba(51, 36, 56, 0.98);
+  border: 2px solid #fff;
+}
+.old-wslot.pair:not(.sel) {
+  border: 2px solid #38bdf8;
+}
+.old-wslot.empty {
+  background: rgba(18, 13, 20, 0.65);
+  border-color: rgba(255,255,255,0.12);
+  color: #737380;
+  cursor: default;
+}
+.old-merge-btn {
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid #7dd3fc;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.old-wactions {
+  display: flex;
+  gap: 8px;
+}
+.old-sec-btn {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(36, 26, 36, 0.92);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.old-sec-btn:disabled {
+  background: rgba(26, 20, 28, 0.72);
+  border-color: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.4);
+  cursor: default;
+}
+.old-bot {
+  display: flex;
+  gap: 8px;
+}
+.old-prim-btn {
+  flex: 1;
+  height: 48px;
+  border-radius: 12px;
+  border: 2px solid #ffb870;
+  background: #e85d2a;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* =========================================================
+   COMMON HAND-INKED GAME UI HELPERS (VARIANTS A & B)
+   ========================================================= */
+.ink-font {
+  font-family: 'Pangolin', 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+}
+.ink-stroke {
+  text-shadow:
+    -1.5px -1.5px 0 #140f0c,
+     1.5px -1.5px 0 #140f0c,
+    -1.5px  1.5px 0 #140f0c,
+     1.5px  1.5px 0 #140f0c,
+     0px    2.5px 0 #140f0c;
+}
+.ink-stroke-sm {
+  text-shadow:
+    -1px -1px 0 #140f0c,
+     1px -1px 0 #140f0c,
+    -1px  1px 0 #140f0c,
+     1px  1px 0 #140f0c;
+}
+
+/* Stat chip (icon + value, zero wall of text) */
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 8px;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid #140f0c;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.stat-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
+.stat-chip.pos {
+  background: #1f4b2c;
+  color: #bef264;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.stat-chip.neg {
+  background: #531d24;
+  color: #fca5a5;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.stat-chip.special {
+  background: #3b2654;
+  color: #e9d5ff;
+  font-size: 11.5px;
+  padding: 3px 8px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* Pop animation */
+@keyframes cardPop {
+  0% { transform: scale(0.84) translateY(14px); opacity: 0; }
+  65% { transform: scale(1.03) translateY(-2px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes jarBounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.14) rotate(-5deg); }
+  70% { transform: scale(0.95) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes pairPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+  50% { transform: scale(1.05); box-shadow: 0 0 14px 3px rgba(250, 204, 21, 0.45); }
+}
+
+.jar-bounce { animation: jarBounce 0.35s ease; }
+
+/* =========================================================
+   VARIANT A: "ГРИБНОЙ ПРИЛАВОК" (WARM WOOD, PARCHMENT & MOSS)
+   ========================================================= */
+.va-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 14px 16px;
+  font-family: 'Pangolin', sans-serif;
+}
+
+/* Top corridor peep-window + Wooden Sign + Spore Jar */
+.va-top-strip {
+  position: relative;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.va-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 3;
+}
+
+/* Wooden carved mine sign */
+.va-wood-sign {
+  flex: 1;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 2px, transparent 2px, transparent 14px),
+    linear-gradient(180deg, #7c4d2b 0%, #5c371d 55%, #462814 100%);
+  border: 3.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 7px 12px 7px 14px;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 220, 175, 0.25),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.4),
+    0 5px 0 rgba(0, 0, 0, 0.48);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.va-wood-sign::before,
+.va-wood-sign::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #382c26;
+  border: 1.5px solid var(--ink);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.25);
+}
+.va-wood-sign::before { left: 5px; }
+.va-wood-sign::after { right: 5px; }
+
+.va-sign-title {
+  font-size: 19px;
+  color: #fef3c7;
+  letter-spacing: 0.4px;
+  line-height: 1;
+  padding-left: 4px;
+}
+.va-sign-sub {
+  font-size: 11px;
+  color: #bef264;
+  padding-left: 4px;
+  margin-top: 2px;
+}
+
+/* Glass Spore Jar */
+.va-spore-jar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(180deg, #3a2e16 0%, #261c0c 100%);
+  border: 3.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 5px 12px 5px 8px;
+  box-shadow:
+    inset 0 2px 0 rgba(253, 224, 71, 0.35),
+    0 5px 0 rgba(0, 0, 0, 0.45);
+  position: relative;
+  overflow: hidden;
+}
+.va-jar-liquid {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 55%;
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.32), rgba(217, 119, 6, 0.5));
+  pointer-events: none;
+  transition: height 0.35s ease;
+}
+.va-spore-jar img {
+  width: 28px;
+  height: 28px;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6));
+}
+.va-spore-val {
+  font-size: 23px;
+  color: #fef08a;
+  position: relative;
+  z-index: 1;
+  line-height: 1;
+}
+
+/* Dossier toggle button */
+.va-dossier-btn {
+  height: 46px;
+  padding: 0 11px;
+  border-radius: 13px;
+  border: 3.5px solid var(--ink);
+  background: linear-gradient(180deg, #4b6043 0%, #31422c 100%);
+  color: #ecfccb;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 5px 0 rgba(0,0,0,0.45);
+  transition: transform 0.1s;
+}
+.va-dossier-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.45); }
+
+/* Live Delta Pill Strip (appears only when inspecting/hovering!) */
+.va-delta-strip {
+  height: 30px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(20, 15, 12, 0.78);
+  border: 2.5px solid #3f3126;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  color: #e7decb;
+  transition: all 0.2s;
+}
+.va-delta-strip.active {
+  border-color: #eab308;
+  background: rgba(34, 24, 15, 0.94);
+}
+.delta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.delta-pill .up { color: #86efac; font-weight: 700; }
+.delta-pill .dn { color: #fca5a5; font-weight: 700; }
+
+/* Wooden Counter Shelf holding 2x2 Loot Cards */
+.va-counter-board {
+  flex: 1;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.10), transparent 65%),
+    linear-gradient(180deg, #3c2719 0%, #2a1b12 100%);
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  padding: 10px;
+  box-shadow:
+    inset 0 4px 0 rgba(255, 215, 165, 0.16),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.55),
+    0 8px 0 rgba(0, 0, 0, 0.5);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+  position: relative;
+}
+
+/* Moss accents on counter corners */
+.va-moss-corner {
+  position: absolute;
+  width: 34px;
+  height: 16px;
+  background: radial-gradient(circle at 30% 60%, #84cc16 0%, #4d7c0f 65%, transparent 72%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.85;
+  z-index: 4;
+}
+.va-moss-corner.tl { top: -6px; left: 16px; }
+.va-moss-corner.tr { top: -5px; right: 22px; transform: scaleX(-1) scale(0.85); }
+
+/* Individual Loot Card (Parchment / Timber Slate with Big Art!) */
+.va-card {
+  position: relative;
+  border-radius: 16px;
+  border: 3.5px solid var(--ink);
+  background: linear-gradient(180deg, #2d2520 0%, #1f1916 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    0 5px 0 rgba(0, 0, 0, 0.48);
+  padding: 7px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  overflow: visible;
+}
+.va-card:nth-child(1) { transform: rotate(-0.8deg); }
+.va-card:nth-child(2) { transform: rotate(0.7deg); }
+.va-card:nth-child(3) { transform: rotate(0.6deg); }
+.va-card:nth-child(4) { transform: rotate(-0.7deg); }
+.va-card:hover { transform: rotate(0deg) translateY(-2px); z-index: 5; }
+.va-card.inspected {
+  transform: rotate(0deg) translateY(-2px);
+  box-shadow: 0 0 0 3px #fde047, 0 6px 0 rgba(0,0,0,0.5);
+  z-index: 6;
+}
+.va-card.tier-1 { background: linear-gradient(180deg, #332c27 0%, #211b18 100%); }
+.va-card.tier-2 { background: linear-gradient(180deg, #1d2c3f 0%, #141c29 100%); }
+.va-card.tier-3 { background: linear-gradient(180deg, #331f44 0%, #1e1229 100%); }
+.va-card.tier-4 { background: linear-gradient(180deg, #433015 0%, #261a0a 100%); }
+
+.va-card.locked {
+  box-shadow: 0 0 0 2.5px #facc15, 0 5px 0 rgba(0,0,0,0.48);
+}
+.va-card.sold {
+  background: rgba(18, 12, 9, 0.65);
+  border-style: dashed;
+  border-color: rgba(168, 140, 110, 0.28);
+  box-shadow: inset 0 4px 12px rgba(0,0,0,0.65);
+  cursor: default;
+  transform: rotate(0deg) !important;
+}
+
+.va-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.va-tier-pill {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 2px solid var(--ink);
+  color: #140f0c;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.va-card-name {
+  flex: 1;
+  font-size: 13.5px;
+  color: #fef9ef;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Physical Pin / Nail Lock button */
+.va-lock-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: #3d332c;
+  color: #b5a79a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.5);
+}
+.va-lock-pin:hover { background: #52453b; color: #fff; }
+.va-lock-pin.pinned {
+  background: #facc15;
+  color: #140f0c;
+  transform: rotate(-18deg) scale(1.1);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.6), 0 2px 0 rgba(0,0,0,0.6);
+}
+
+/* Big Heroic Art Stage inside card */
+.va-art-wrap {
+  position: relative;
+  width: 96px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0;
+}
+.va-art-aura {
+  position: absolute;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  filter: blur(12px);
+  opacity: 0.42;
+  pointer-events: none;
+}
+.va-art-img {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 5px 5px rgba(0,0,0,0.65));
+  transition: transform 0.18s ease;
+}
+.va-card:hover .va-art-img { transform: scale(1.07) rotate(-2deg); }
+
+/* Synergy / Pair ribbon on matching weapon! */
+.va-pair-badge {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+  z-index: 8;
+  animation: pairPulse 1.8s ease-in-out infinite;
+}
+
+.va-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 26px;
+  width: 100%;
+}
+
+/* Chunky Price Tag Buy Button */
+.va-price-btn {
+  width: 100%;
+  height: 36px;
+  border-radius: 11px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, #65a30d 0%, #3f6212 100%);
+  color: #fefce8;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 3px 0 rgba(0,0,0,0.5);
+  transition: transform 0.1s;
+}
+.va-price-btn:active:not(:disabled) { transform: translateY(2px); }
+.va-price-btn img { width: 19px; height: 19px; }
+.va-price-btn.merge-buy {
+  background: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
+}
+.va-price-btn.cant-afford {
+  background: linear-gradient(180deg, #422626 0%, #2b1618 100%);
+  color: #fca5a5;
+  cursor: not-allowed;
+}
+.va-price-btn.slots-full {
+  background: #2b2522;
+  color: #9ca3af;
+  font-size: 12.5px;
+  cursor: not-allowed;
+}
+
+.va-sold-stamp {
+  border: 3px solid rgba(168, 140, 110, 0.45);
+  color: rgba(214, 194, 165, 0.55);
+  font-size: 18px;
+  padding: 4px 14px;
+  border-radius: 8px;
+  transform: rotate(-10deg);
+  letter-spacing: 1px;
+}
+
+/* Weapon Belt (Leather & Brass 4-slot tray + floating Popover!) */
+.va-belt-wrap {
+  position: relative;
+  margin-top: 9px;
+  background: linear-gradient(180deg, #472e1e 0%, #2d1c12 100%);
+  border: 3.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 7px 10px 9px;
+  box-shadow: inset 0 2px 0 rgba(255,220,180,0.2), 0 5px 0 rgba(0,0,0,0.45);
+}
+.va-belt-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #e7d5be;
+}
+.va-belt-hint {
+  font-size: 11px;
+  color: #7dd3fc;
+}
+.va-belt-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.va-wslot {
+  position: relative;
+  height: 76px;
+  border-radius: 13px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, #251a14 0%, #18100c 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: inset 0 4px 8px rgba(0,0,0,0.65);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.va-wslot:hover:not(.empty) { transform: translateY(-2px); }
+.va-wslot.selected {
+  box-shadow: 0 0 0 3px #fde047, inset 0 2px 8px rgba(250, 204, 21, 0.25);
+  transform: translateY(-2px);
+}
+.va-wslot.can-merge {
+  box-shadow: 0 0 0 2.5px #38bdf8, inset 0 0 12px rgba(56, 189, 248, 0.3);
+}
+.va-wslot.shop-pair {
+  box-shadow: 0 0 0 2.5px #facc15, inset 0 0 14px rgba(250, 204, 21, 0.35);
+}
+.va-wslot.drag-over {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px #84cc16, 0 0 18px rgba(132, 204, 22, 0.65);
+}
+.va-wslot.empty {
+  border-style: dashed;
+  border-color: rgba(255,220,180,0.22);
+  background: rgba(18, 12, 9, 0.45);
+  color: rgba(255,220,180,0.3);
+  font-size: 12px;
+  cursor: default;
+}
+.va-wslot img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,0.75));
+}
+.va-wslot-tier {
+  position: absolute;
+  bottom: -6px;
+  right: -4px;
+  padding: 1px 7px;
+  border-radius: 7px;
+  border: 2.5px solid var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  color: #140f0c;
+}
+.va-wslot-merge-tag {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0ea5e9;
+  color: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 10px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+/* Floating Contextual Popover ABOVE Weapon Belt (Zero layout jump!) */
+.va-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 8px;
+  right: 8px;
+  background: linear-gradient(180deg, #35251c 0%, #211610 100%);
+  border: 3.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.75), 0 0 0 2px rgba(250, 204, 21, 0.55);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: cardPop 0.16s ease;
+}
+.va-pop-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.va-pop-top img { width: 42px; height: 42px; object-fit: contain; }
+.va-pop-info { flex: 1; }
+.va-pop-name { font-size: 15px; color: #fef3c7; }
+.va-pop-desc { font-size: 11.5px; color: #d6ccc2; line-height: 1.25; }
+.va-pop-close {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #4b382d;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 800;
+}
+.va-pop-btns {
+  display: flex;
+  gap: 6px;
+}
+.va-pop-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: 10px;
+  border: 2.5px solid var(--ink);
+  font-family: 'Pangolin', sans-serif;
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 3px 0 rgba(0,0,0,0.45);
+}
+.va-pop-btn.merge { background: linear-gradient(180deg, #38bdf8, #0284c7); flex: 1.3; }
+.va-pop-btn.upg { background: linear-gradient(180deg, #84cc16, #4d7c0f); color: #140f0c; font-weight: 700; }
+.va-pop-btn.sell { background: linear-gradient(180deg, #b45309, #78350f); flex: 0.85; }
+.va-pop-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Bottom Row: Reroll Lever + Next Wave Switch */
+.va-bottom-row {
+  margin-top: 9px;
+  display: flex;
+  gap: 10px;
+}
+.va-reroll-btn {
+  width: 172px;
+  height: 58px;
+  border-radius: 15px;
+  border: 3.5px solid var(--ink);
+  background: linear-gradient(180deg, #5b4636 0%, #3d2d22 100%);
+  color: #fef3c7;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  box-shadow: inset 0 3px 0 rgba(255,230,200,0.25), 0 5px 0 rgba(0,0,0,0.5);
+  transition: transform 0.1s;
+}
+.va-reroll-btn:active:not(:disabled) { transform: translateY(3px); }
+.va-reroll-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.va-reroll-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #fde047;
+}
+.va-reroll-cost img { width: 15px; height: 15px; }
+
+.va-next-btn {
+  flex: 1;
+  height: 58px;
+  border-radius: 15px;
+  border: 3.5px solid var(--ink);
+  background: linear-gradient(180deg, #f59e0b 0%, #ea580c 100%);
+  color: #fff;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 21px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.42), 0 5px 0 rgba(0,0,0,0.52);
+  transition: transform 0.1s;
+}
+.va-next-btn:active { transform: translateY(3px); }
+
+/* =========================================================
+   VARIANT B: "КАМЕННЫЙ ВЕРСТАК + ЖИВОЙ ИНСПЕКТОР"
+   (MOSSY FUNGAL SLATE, HIGH-CONTRAST GEMS, ZERO POPUPS!)
+   ========================================================= */
+.vb-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 13px 15px;
+  font-family: 'Pangolin', sans-serif;
+}
+
+.vb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  z-index: 3;
+}
+.vb-wave-badge {
+  background: linear-gradient(180deg, #27332b 0%, #18211b 100%);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 6px 12px;
+  box-shadow: inset 0 2px 0 rgba(163, 230, 53, 0.25), 0 4px 0 rgba(0,0,0,0.45);
+}
+.vb-wave-main { font-size: 17px; color: #ecfccb; line-height: 1.05; }
+.vb-wave-sub { font-size: 11px; color: #86efac; }
+
+.vb-right-hdr {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vb-spore-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(180deg, #322814 0%, #1d160a 100%);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 13px 5px 8px;
+  box-shadow: inset 0 2px 0 rgba(253, 224, 71, 0.3), 0 4px 0 rgba(0,0,0,0.45);
+}
+.vb-spore-chip img { width: 25px; height: 25px; }
+.vb-spore-chip span { font-size: 22px; color: #fde047; line-height: 1; }
+
+.vb-stats-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, #2c3a32 0%, #1a241f 100%);
+  color: #bef264;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.16), 0 4px 0 rgba(0,0,0,0.45);
+}
+
+/* 2x2 Ultra-Clean Visual Stone Tiles */
+.vb-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  flex: 1;
+}
+
+.vb-tile {
+  position: relative;
+  border-radius: 18px;
+  border: 3.5px solid var(--ink);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255,255,255,0.06), transparent 65%),
+    linear-gradient(180deg, #242d28 0%, #161d1a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.12),
+    0 5px 0 rgba(0,0,0,0.52);
+  padding: 8px 9px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.vb-tile:hover:not(.sold) { transform: translateY(-2px); }
+.vb-tile.focused {
+  box-shadow: 0 0 0 3px #a3e635, 0 6px 0 rgba(0,0,0,0.52);
+  transform: translateY(-2px);
+}
+.vb-tile.locked {
+  box-shadow: 0 0 0 2.5px #facc15, 0 5px 0 rgba(0,0,0,0.52);
+}
+.vb-tile.sold {
+  background: rgba(16, 20, 18, 0.55);
+  border-style: dashed;
+  border-color: rgba(134, 239, 172, 0.22);
+  cursor: default;
+}
+
+.vb-tile-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.vb-tier-gems {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.vb-gem {
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+}
+.vb-tile-title {
+  flex: 1;
+  text-align: center;
+  font-size: 13.5px;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vb-art-stage {
+  position: relative;
+  width: 108px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vb-art-ring {
+  position: absolute;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.08);
+  background: radial-gradient(circle, var(--glow-col, rgba(163,230,53,0.28)) 0%, transparent 72%);
+}
+.vb-art-stage img {
+  width: 94px;
+  height: 94px;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 6px 6px rgba(0,0,0,0.75));
+}
+
+.vb-tile-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.vb-mini-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  flex: 1;
+}
+.vb-buy-pill {
+  height: 33px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 2.5px solid var(--ink);
+  background: linear-gradient(180deg, #84cc16 0%, #4d7c0f 100%);
+  color: #140f0c;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 3px 0 rgba(0,0,0,0.45);
+  flex-shrink: 0;
+}
+.vb-buy-pill img { width: 16px; height: 16px; }
+.vb-buy-pill.merge { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff; }
+.vb-buy-pill.cant { background: #3b2024; color: #fca5a5; cursor: not-allowed; }
+.vb-buy-pill.full { background: #262b28; color: #94a3b8; font-size: 11px; cursor: not-allowed; }
+
+/* FIXED-HEIGHT LIVE INSPECTOR BAR (ZERO JUMP, ZERO POPUPS!) */
+.vb-inspector {
+  margin-top: 9px;
+  height: 116px;
+  border-radius: 16px;
+  border: 3.5px solid var(--ink);
+  background: linear-gradient(180deg, #1f2924 0%, #131a16 100%);
+  box-shadow: inset 0 2px 0 rgba(163, 230, 53, 0.2), 0 5px 0 rgba(0,0,0,0.5);
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  overflow: hidden;
+}
+.vb-insp-avatar {
+  width: 66px;
+  height: 66px;
+  border-radius: 14px;
+  border: 3px solid var(--ink);
+  background: radial-gradient(circle at 50% 45%, #374a3e, #1a241e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.vb-insp-avatar img { width: 58px; height: 58px; object-fit: contain; }
+.vb-insp-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vb-insp-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.vb-insp-title {
+  font-size: 15px;
+  color: #fef3c7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vb-insp-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.25;
+}
+.vb-insp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.vb-insp-btn {
+  height: 31px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 2.5px solid var(--ink);
+  font-family: 'Pangolin', sans-serif;
+  font-size: 12.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 2px 0 rgba(0,0,0,0.45);
+}
+.vb-insp-btn.merge { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff; }
+.vb-insp-btn.upg { background: linear-gradient(180deg, #84cc16, #4d7c0f); color: #140f0c; font-weight: 700; }
+.vb-insp-btn.sell { background: linear-gradient(180deg, #b45309, #78350f); color: #fef3c7; }
+.vb-insp-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+/* Compact Weapon Row in Variant B */
+.vb-weapons-bar {
+  margin-top: 9px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.vb-wslot {
+  position: relative;
+  height: 70px;
+  border-radius: 14px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, #1d2621 0%, #121815 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: inset 0 3px 8px rgba(0,0,0,0.6), 0 4px 0 rgba(0,0,0,0.45);
+  transition: transform 0.12s;
+}
+.vb-wslot.focused {
+  box-shadow: 0 0 0 3px #a3e635, 0 4px 0 rgba(0,0,0,0.45);
+  transform: translateY(-2px);
+}
+.vb-wslot.can-merge:not(.focused) {
+  box-shadow: 0 0 0 2.5px #38bdf8, 0 4px 0 rgba(0,0,0,0.45);
+}
+.vb-wslot.shop-pair:not(.focused) {
+  box-shadow: 0 0 0 2.5px #facc15, 0 4px 0 rgba(0,0,0,0.45);
+}
+.vb-wslot.empty {
+  border-style: dashed;
+  border-color: rgba(163, 230, 53, 0.22);
+  background: rgba(14, 20, 17, 0.45);
+  color: rgba(163, 230, 53, 0.35);
+  font-size: 12px;
+  cursor: default;
+}
+.vb-wslot img { width: 50px; height: 50px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.8)); }
+
+/* Bottom Row Variant B */
+.vb-bottom {
+  margin-top: 9px;
+  display: flex;
+  gap: 9px;
+}
+.vb-reroll {
+  width: 168px;
+  height: 54px;
+  border-radius: 14px;
+  border: 3.5px solid var(--ink);
+  background: linear-gradient(180deg, #2d3b33 0%, #1a241f 100%);
+  color: #ecfccb;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 5px 0 rgba(0,0,0,0.5);
+}
+.vb-reroll:disabled { opacity: 0.45; cursor: not-allowed; }
+.vb-next {
+  flex: 1;
+  height: 54px;
+  border-radius: 14px;
+  border: 3.5px solid var(--ink);
+  background: linear-gradient(180deg, #84cc16 0%, #4d7c0f 100%);
+  color: #140f0c;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.45), 0 5px 0 rgba(0,0,0,0.52);
+}
+
+/* =========================================================
+   SLIDE-OUT DOSSIER DRAWER (SHARED BY VARIANTS A & B)
+   ========================================================= */
+.dossier-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 6, 10, 0.72);
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px 18px;
+  animation: fadeIn 0.16s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.dossier-card {
+  width: 100%;
+  background: linear-gradient(180deg, #2c231e 0%, #1b1512 100%);
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.8);
+  font-family: 'Pangolin', sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dossier-hdr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dossier-hdr img { width: 54px; height: 54px; object-fit: contain; }
+.dossier-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.dossier-stat {
+  background: rgba(0,0,0,0.32);
+  border: 2px solid #3c3029;
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+}
+.dossier-stat span:first-child { color: #d6ccc2; display: flex; align-items: center; gap: 6px; }
+.dossier-stat span:last-child { color: #fef08a; font-weight: 700; }
+.dossier-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.dossier-item-chip {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 2.5px solid var(--ink);
+  background: #231c18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.dossier-item-chip img { width: 34px; height: 34px; object-fit: contain; }
+.dossier-item-cnt {
+  position: absolute;
+  bottom: -5px; right: -4px;
+  background: #facc15;
+  color: #140f0c;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-size: 10px;
+  padding: 0 4px;
+  font-weight: 800;
+}
+
+/* Toast feedback inside phone */
+.toast-msg {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #140f0c;
+  color: #fde047;
+  border: 2.5px solid #facc15;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-family: 'Pangolin', sans-serif;
+  font-size: 14px;
+  z-index: 80;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+  animation: cardPop 0.2s ease;
+}
+
+/* =========================================================
+   VARIANT C: "SHROOM & GLOOM" — INK COMIC / PAPER CARDS
+   ========================================================= */
+.ink { position: relative; isolation: isolate; }
+.ink::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg, #d7ddcf);
+  border: var(--bw, 3px) var(--bst, solid) #111;
+  border-radius: var(--br, 10px);
+  box-shadow: var(--sh, none);
+  filter: url(#inkWobble);
+}
+
+.vc-world { position: absolute; inset: 0; overflow: hidden; background: #071226; }
+.vc-world-tex {
+  position: absolute; inset: -20px;
+  background: url('./assets/textures/wall_fungal.jpg') 0 0 / 250px 250px;
+  filter: grayscale(1) contrast(1.15);
+}
+.vc-world-dark { position: absolute; inset: 0; background: #0a1a40; mix-blend-mode: lighten; }
+.vc-world-light {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #5eead4 0%, #2b8bb0 45%, #1e3a8a 100%);
+  mix-blend-mode: multiply;
+}
+.vc-world-glow {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(74, 222, 128, 0.32), transparent 42%),
+    radial-gradient(ellipse at 85% 10%, rgba(56, 189, 248, 0.25), transparent 40%),
+    linear-gradient(180deg, rgba(3, 8, 20, 0.35) 0%, rgba(3, 8, 20, 0) 28%, rgba(3, 8, 20, 0.15) 50%, rgba(3, 8, 20, 0.7) 100%);
+}
+
+.vc-root {
+  position: absolute; inset: 0;
+  padding: 14px 14px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+  font-family: 'Pangolin', sans-serif;
+  color: #111;
+}
+
+/* --- Top bar --- */
+.vc-top { height: 86px; display: flex; align-items: center; gap: 14px; padding: 0 4px 0 8px; }
+.vc-gauge {
+  width: 70px; height: 70px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  --bg: radial-gradient(circle at 50% 38%, #2dd4bf, #0f766e 75%);
+  --bw: 3.5px; --br: 50%;
+  --sh: 0 0 0 4px #e3e9da, 0 0 0 7px #111, 4px 6px 0 7px rgba(0,0,0,0.45);
+}
+.vc-gauge-num { font-size: 27px; color: #fff; line-height: 1; }
+.vc-gauge-ico {
+  position: absolute; right: -12px; bottom: -8px; width: 32px; height: 32px;
+  filter: drop-shadow(2px 2px 0 #111);
+}
+.vc-title-wrap { flex: 1; min-width: 0; }
+.vc-title {
+  font-family: 'RubikDirt', 'Pangolin', sans-serif;
+  font-size: 31px; line-height: 0.95; color: #a3e635;
+  transform: rotate(-2deg); transform-origin: left center;
+  text-shadow: -2px -2px 0 #111, 2px -2px 0 #111, -2px 2px 0 #111, 2px 2px 0 #111, 0 4px 0 #111, 0 0 18px rgba(163, 230, 53, 0.55);
+}
+.vc-sub { font-size: 13.5px; color: #cffafe; margin-top: 4px; }
+
+/* Ink blob stickers (S&G "REST" style) */
+.vc-blob {
+  position: relative; isolation: isolate;
+  border: none; background: none; cursor: pointer;
+  font-family: 'Pangolin', sans-serif; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  line-height: 1.05; transition: transform 0.12s;
+}
+.vc-blob::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: var(--bg, #111);
+  border-radius: 44% 56% 52% 48% / 58% 46% 54% 42%;
+  box-shadow: 0 0 0 4px #e3e9da, 0 0 0 7px #111, 4px 7px 0 7px rgba(0, 0, 0, 0.45);
+  filter: url(#inkWobbleStrong);
+}
+.vc-blob:hover { transform: rotate(-2deg) scale(1.04); }
+.vc-blob:active { transform: scale(0.96); }
+.vc-blob:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.vc-stats-blob { width: 64px; height: 56px; font-size: 13px; text-transform: uppercase; }
+
+/* --- Merchant + speech bubble --- */
+.vc-merchant { position: relative; height: 300px; }
+.vc-shroomkeeper {
+  position: absolute; left: -10px; bottom: 6px; width: 176px;
+  filter: drop-shadow(0 0 22px rgba(192, 132, 252, 0.45)) drop-shadow(5px 6px 0 rgba(0, 0, 0, 0.55));
+  animation: keeperBob 3.2s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+@keyframes keeperBob { 0%,100% { transform: scaleY(1) rotate(-1deg); } 50% { transform: scaleY(1.03) rotate(1deg); } }
+.vc-keeper-tag {
+  position: absolute; left: 22px; bottom: 0; width: 120px; height: 30px;
+  font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+  --bg: #111;
+}
+.vc-keeper-tag::before { box-shadow: 0 0 0 3px #e3e9da, 0 0 0 5.5px #111 !important; }
+
+.vc-bubble {
+  position: absolute; left: 162px; right: 2px; top: 6px;
+  min-height: 190px;
+  padding: 13px 15px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+  --bg: radial-gradient(rgba(17,17,17,0.06) 1px, transparent 1.3px) 0 0 / 6px 6px, #eef1e6;
+  --bw: 3.5px; --br: 24px;
+  --sh: 6px 7px 0 rgba(0, 0, 0, 0.5);
+  animation: cardPop 0.18s ease;
+}
+.vc-bubble-tail { position: absolute; left: -30px; bottom: 46px; width: 36px; height: 30px; }
+.vc-speaker { font-size: 11.5px; color: #6b21a8; letter-spacing: 1.2px; text-transform: uppercase; }
+.vc-b-title { font-size: 19px; text-transform: uppercase; letter-spacing: 0.4px; line-height: 1.05; }
+.vc-b-desc { font-size: 14px; line-height: 1.25; color: #262626; }
+.vc-b-desc .neg { color: #b91c1c; }
+.vc-b-deltas { display: flex; flex-direction: column; gap: 2px; font-size: 14px; border-top: 2px dashed rgba(17,17,17,0.35); padding-top: 5px; }
+.vc-b-deltas .up { color: #15803d; }
+.vc-b-deltas .dn { color: #b91c1c; }
+.vc-b-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+.vc-btn {
+  height: 40px; padding: 0 14px; border: none; background: none; cursor: pointer;
+  font-family: 'Pangolin', sans-serif; font-size: 15.5px; color: #fff; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 5px;
+  --bw: 3px; --br: 10px; --sh: 3px 4px 0 rgba(0,0,0,0.55);
+  transition: transform 0.1s;
+}
+.vc-btn img { width: 18px; height: 18px; }
+.vc-btn:hover:not(:disabled) { transform: translateY(-1px) rotate(-1deg); }
+.vc-btn:active:not(:disabled) { transform: translateY(2px); }
+.vc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.vc-btn.buy { --bg: linear-gradient(180deg, #84cc16, #4d7c0f); }
+.vc-btn.merge { --bg: linear-gradient(180deg, #38bdf8, #0369a1); }
+.vc-btn.poor { --bg: linear-gradient(180deg, #ef4444, #991b1b); }
+.vc-btn.sell { --bg: linear-gradient(180deg, #d97706, #92400e); }
+.vc-btn.paper { --bg: #dfe5d5; color: #111; }
+
+/* --- Hand of paper cards --- */
+.vc-hand { position: relative; height: 290px; }
+.vc-card {
+  position: absolute; top: 34px; width: 150px; height: 214px;
+  transform-origin: 50% 100%;
+  transform: translateY(var(--y)) rotate(var(--r));
+  transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.6, 1);
+  cursor: pointer;
+  --bg: radial-gradient(rgba(17,17,17,0.07) 1px, transparent 1.3px) 0 0 / 7px 7px, linear-gradient(180deg, #d9dfd0, #c2cab8);
+  --bw: 3.5px; --br: 13px;
+  --sh: 5px 7px 0 rgba(0, 0, 0, 0.55);
+}
+.vc-card:hover { transform: translateY(calc(var(--y) - 14px)) rotate(var(--r)); z-index: 8; }
+.vc-card.lifted {
+  transform: translateY(-34px) rotate(0deg) scale(1.08);
+  z-index: 20;
+  filter: drop-shadow(0 0 16px var(--glow));
+}
+.vc-card-in { position: absolute; inset: 0; padding: 8px 8px 7px; display: flex; flex-direction: column; align-items: center; }
+.vc-cost {
+  position: absolute; left: -11px; top: -11px; width: 42px; height: 42px; z-index: 4;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: #111;
+  --bg: #eef1e6; --bw: 3.5px; --br: 50%; --sh: 2px 3px 0 rgba(0,0,0,0.55);
+}
+.vc-cost.poor { --bg: #fca5a5; color: #7f1d1d; }
+.vc-c-title {
+  width: 100%; padding-left: 24px; text-align: center;
+  font-size: 13.5px; text-transform: uppercase; letter-spacing: 0.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.25; margin-bottom: 4px;
+}
+.vc-artbox {
+  width: 132px; height: 104px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  --bg: repeating-linear-gradient(-45deg, rgba(17,17,17,0.13) 0 1.4px, transparent 1.4px 6px), #b9c2ae;
+  --bw: 3px; --br: 6px;
+}
+.vc-art { object-fit: contain; pointer-events: none; }
+.vc-art.ink { filter: grayscale(1) contrast(1.75) brightness(1.06); mix-blend-mode: multiply; }
+.vc-art.spot { filter: saturate(0.85) contrast(1.05); mix-blend-mode: multiply; }
+.vc-artbox .vc-art { width: 94px; height: 94px; }
+.vc-type {
+  margin-top: -9px; z-index: 2;
+  padding: 1px 10px; border-radius: 3px;
+  background: var(--tc, #1c1c1c); color: #eef1e6;
+  font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase;
+  border: 2px solid #111;
+}
+.vc-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; margin-top: 7px; }
+.vc-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: #111; white-space: nowrap; }
+.vc-chip svg { width: 14px; height: 14px; }
+.vc-chip.neg { color: #b91c1c; }
+.vc-chip.special { font-size: 12px; color: #4c1d95; white-space: normal; text-align: center; line-height: 1.15; }
+
+.vc-pin { position: absolute; left: 50%; top: -18px; transform: translateX(-50%) rotate(14deg); width: 30px; height: 34px; z-index: 6; filter: drop-shadow(2px 3px 0 rgba(0,0,0,0.5)); }
+.vc-splat {
+  position: absolute; right: -14px; top: -14px; width: 50px; height: 44px; z-index: 5;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; color: #111; transform: rotate(12deg);
+  --bg: #facc15; --br: 46% 54% 50% 50% / 58% 42% 58% 42%;
+}
+.vc-splat::before { box-shadow: 0 0 0 3px #111 !important; }
+.vc-card.ghost { cursor: default; --bg: rgba(10, 20, 40, 0.35); --bst: dashed; --sh: none; }
+.vc-card.ghost::before { border-color: rgba(227, 233, 218, 0.45); }
+.vc-ghost-stamp {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: 'RubikDirt', sans-serif; font-size: 22px; color: rgba(227, 233, 218, 0.55);
+  transform: rotate(-16deg);
+}
+
+/* --- Weapon belt --- */
+.vc-belt { position: relative; }
+.vc-belt-label {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 13.5px; color: #e3e9da; text-transform: uppercase; letter-spacing: 1px;
+  padding: 0 4px;
+}
+.vc-belt-label small { font-size: 12px; text-transform: none; letter-spacing: 0; color: #a5f3fc; }
+.vc-belt-slots { position: relative; margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.vc-arc { position: absolute; left: 0; top: -34px; width: 100%; height: 44px; pointer-events: none; overflow: visible; z-index: 3; }
+.vc-slot {
+  height: 86px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transform: rotate(var(--r, 0deg)); transition: transform 0.14s;
+  --bg: radial-gradient(rgba(17,17,17,0.07) 1px, transparent 1.3px) 0 0 / 7px 7px, linear-gradient(180deg, #d9dfd0, #c2cab8);
+  --bw: 3px; --br: 10px; --sh: 4px 5px 0 rgba(0,0,0,0.55);
+}
+.vc-slot:hover:not(.empty) { transform: rotate(0deg) translateY(-3px); }
+.vc-slot.sel { transform: rotate(0deg) translateY(-5px); --sh: 0 0 0 4px #a3e635, 4px 6px 0 4px rgba(0,0,0,0.5); }
+.vc-slot.shop-pair:not(.sel) { --sh: 0 0 0 4px #facc15, 4px 6px 0 4px rgba(0,0,0,0.5); }
+.vc-slot.drag-over { transform: scale(1.08); --sh: 0 0 0 4px #38bdf8, 0 0 20px 6px rgba(56,189,248,0.6); }
+.vc-slot.empty { cursor: default; --bg: rgba(10, 20, 40, 0.3); --bst: dashed; --sh: none; color: rgba(227,233,218,0.5); font-size: 13px; }
+.vc-slot.empty::before { border-color: rgba(227, 233, 218, 0.4); }
+.vc-slot .vc-art { width: 62px; height: 62px; }
+.vc-slot-tier {
+  position: absolute; right: -9px; bottom: -9px; min-width: 30px; height: 28px; padding: 0 5px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: #fff; --bg: var(--tc, #111);
+}
+.vc-slot-tier::before { box-shadow: 0 0 0 2.5px #e3e9da, 0 0 0 5px #111 !important; }
+
+/* --- Bottom stickers --- */
+.vc-bottom { height: 92px; display: flex; align-items: center; gap: 22px; padding: 6px 10px 0; margin-top: auto; }
+.vc-reroll { width: 158px; height: 68px; font-size: 15px; text-transform: uppercase; --bg: #111; }
+.vc-reroll span.cost { display: inline-flex; align-items: center; gap: 4px; color: #fde047; font-size: 15px; margin-top: 2px; }
+.vc-reroll span.cost img { width: 17px; height: 17px; }
+.vc-next { flex: 1; height: 74px; font-size: 24px; text-transform: uppercase; --bg: radial-gradient(circle at 40% 30%, #bef264, #65a30d 70%); }
+.vc-next small { font-size: 13px; text-transform: none; }
+
+/* --- Comic "BAM!" toast --- */
+.vc-toast {
+  position: absolute; left: 50%; top: 420px; z-index: 90; pointer-events: none;
+  transform: translateX(-50%) rotate(-6deg);
+  padding: 8px 18px;
+  font-family: 'RubikDirt', sans-serif; font-size: 23px; color: #111; text-transform: uppercase; white-space: nowrap;
+  animation: vcBam 0.32s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.vc-toast::before, .vc-toast::after {
+  content: ''; position: absolute; z-index: -1;
+  clip-path: polygon(50% 0%, 60% 20%, 84% 6%, 79% 32%, 100% 42%, 80% 57%, 94% 84%, 65% 76%, 53% 100%, 41% 78%, 13% 92%, 21% 63%, 0% 52%, 19% 38%, 8% 10%, 37% 21%);
+}
+.vc-toast::before { inset: -34px -46px; background: #111; }
+.vc-toast::after { inset: -27px -38px; background: #facc15; }
+.vc-toast-wrap { position: absolute; inset: 0; pointer-events: none; z-index: 90; isolation: isolate; }
+@keyframes vcBam { 0% { transform: translateX(-50%) rotate(-20deg) scale(0.3); opacity: 0; } 100% { transform: translateX(-50%) rotate(-6deg) scale(1); opacity: 1; } }
+
+/* Dossier re-skin for Variant C */
+.vc-root ~ .dossier-backdrop .dossier-card { background: radial-gradient(rgba(17,17,17,0.06) 1px, transparent 1.3px) 0 0 / 7px 7px, #dfe5d5; color: #111; border-color: #111; box-shadow: 7px 9px 0 rgba(0,0,0,0.55); }
+.vc-root ~ .dossier-backdrop .dossier-card * { color: #111 !important; text-shadow: none !important; }
+.vc-root ~ .dossier-backdrop .dossier-stat { background: rgba(17,17,17,0.06); border: 2px solid #111; }
+.vc-root ~ .dossier-backdrop .dossier-item-chip { background: #c2cab8; }
+.vc-root ~ .dossier-backdrop .dossier-item-chip img { filter: grayscale(1) contrast(1.6); mix-blend-mode: multiply; }
+</style>
+</head>
+<body>
+
+<!-- Hand-drawn ink wobble filters (Variant C) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="inkWobble" x="-30%" y="-30%" width="160%" height="160%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="inkWobbleStrong" x="-30%" y="-30%" width="160%" height="160%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<!-- TOP SWITCHER BAR -->
+<div class="workbench-bar">
+  <div class="wb-brand">
+    <img src="./assets/sprites/spore_big.png" alt="Spore" />
+    <div>
+      <div class="wb-brand-title">CORRIDOR PIT — Макет магазина (540×960)</div>
+      <div class="wb-brand-sub">Интерактивное сравнение «Было / Стало» на реальных ассетах проекта</div>
+    </div>
+  </div>
+
+  <div class="wb-tabs" id="modeTabs">
+    <button class="wb-tab" data-mode="old">БЫЛО</button>
+    <button class="wb-tab" data-mode="va">А · Прилавок</button>
+    <button class="wb-tab" data-mode="vb">Б · Инспектор</button>
+    <button class="wb-tab active" data-mode="vc">В · Тушь-комикс (S&amp;G)</button>
+  </div>
+
+  <div class="wb-controls">
+    <button class="wb-btn" id="btnArt" title="Как рисовать арт на бумажных картах (только вариант В)">Арт: тушь</button>
+    <button class="wb-btn" id="btnCompare" title="Показать Было и выбранный Стало рядом">⇄ Сравнить рядом</button>
+    <button class="wb-btn" id="btnAddSpores">+50 Спор</button>
+    <button class="wb-btn" id="btnReset">↺ Сброс</button>
+  </div>
+</div>
+
+<!-- MAIN STAGE -->
+<div class="stage" id="stage"></div>
+
+<script>
+// =========================================================================
+// REAL GAME DATA (SYNCED WITH scripts/autoload/game_data.gd & assets/)
+// =========================================================================
+const TIER_NAMES = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
+const TIER_COLORS = { 1: '#d6d3d1', 2: '#60a5fa', 3: '#c084fc', 4: '#fbbf24' };
+
+const WEAPONS = {
+  ricochet: {
+    id: 'ricochet', name: 'Рикошет-Шар', emoji: '🔵', img: './assets/weapons/weapon_ricochet.png',
+    base_price: 22, desc: 'Быстрый шар, рикошетит от стен и врагов. На Т3/Т4: +1 отскок.',
+    chips: [{ k: 'dmg', t: '15 Урон', p: true }, { k: 'bounce', t: '3 Отск.', p: true }],
+  },
+  shotgun: {
+    id: 'shotgun', name: 'Дробовик', emoji: '💥', img: './assets/weapons/weapon_shotgun.png',
+    base_price: 24, desc: 'Веер из 4 дробин с сильным отбрасыванием и 1 отскоком.',
+    chips: [{ k: 'dmg', t: '4×10', p: true }, { k: 'kb', t: 'Отброс', p: true }],
+  },
+  frost: {
+    id: 'frost', name: 'Крио-Шип', emoji: '❄️', img: './assets/weapons/weapon_frost.png',
+    base_price: 24, desc: 'Пробивает врагов насквозь и замедляет их на 40%.',
+    chips: [{ k: 'pierce', t: '2 Проб.', p: true }, { k: 'slow', t: '-40% Скор.', p: true }],
+  },
+  saw: {
+    id: 'saw', name: 'Пиломёт', emoji: '🪚', img: './assets/weapons/weapon_saw.png',
+    base_price: 26, desc: 'Тяжёлый диск пробивает толпу и рикошетит от стен.',
+    chips: [{ k: 'pierce', t: '2 Проб.', p: true }, { k: 'bounce', t: '2 Отск.', p: true }],
+  },
+  lightning: {
+    id: 'lightning', name: 'Разрядник', emoji: '⚡', img: './assets/weapons/weapon_lightning.png',
+    base_price: 26, desc: 'Цепная молния бьёт по 3 ближайшим врагам.',
+    chips: [{ k: 'dmg', t: '19 Урон', p: true }, { k: 'spd', t: '3 Цепи', p: true }],
+  },
+  spore_bomb: {
+    id: 'spore_bomb', name: 'Споровая Бомба', emoji: '🍄', img: './assets/weapons/weapon_spore_bomb.png',
+    base_price: 28, desc: 'Отскакивает от стен и взрывается по области при ударе.',
+    chips: [{ k: 'area', t: 'Взрыв', p: true }, { k: 'bounce', t: '1 Отск.', p: true }],
+  },
+};
+
+const ITEMS = [
+  { id: 'spore_burst', name: 'Споровый Выброс', emoji: '💥', img: './assets/items/item_spore_burst.png', rarity: 'rare', tier: 3, price: 62, pros: 'Каждые 8 Спор выпускают 3 рикошет-заряда', cons: '-8 макс. ХП', special: '8 Спор → 3 заряда', mods: { max_hp: -8 } },
+  { id: 'moss_heart', name: 'Сердце Мха', emoji: '💚', img: './assets/items/item_moss_heart.png', rarity: 'common', tier: 1, price: 24, pros: '+25 макс. ХП и +25 лечения', cons: '-6% темп атаки', mods: { max_hp: 25, atk_spd_mult: -0.06 } },
+  { id: 'rubber_rind', name: 'Упругая Корка', emoji: '🔵', img: './assets/items/item_rubber_rind.png', rarity: 'uncommon', tier: 2, price: 36, pros: '+1 отскок всем снарядам, +10% скор. снарядов', cons: '-5% урона', mods: { bonus_bounces: 1, dmg_mult: -0.05 } },
+  { id: 'glass_fang', name: 'Хрупкий Клык', emoji: '🦷', img: './assets/items/item_glass_fang.png', rarity: 'rare', tier: 3, price: 52, pros: '+28% урона, +10% шанс крита', cons: '-20 макс. ХП', mods: { dmg_mult: 0.28, crit_chance: 0.10, max_hp: -20 } },
+  { id: 'magnetic_spore', name: 'Магнитный Спорник', emoji: '🧲', img: './assets/items/item_magnetic_spore.png', rarity: 'common', tier: 1, price: 22, pros: '+35% радиус магнита, +5% скорость', cons: '', mods: { pickup_radius_mult: 0.35, speed_mult: 0.05 } },
+  { id: 'toxic_sap', name: 'Едкий Сок', emoji: '🧪', img: './assets/items/item_toxic_sap.png', rarity: 'common', tier: 1, price: 26, pros: '+16% урона', cons: '-5% скорость движения', mods: { dmg_mult: 0.16, speed_mult: -0.05 } },
+  { id: 'adrenaline_gland', name: 'Железа Ярости', emoji: '⚡', img: './assets/items/item_adrenaline_gland.png', rarity: 'common', tier: 1, price: 24, pros: '+14% темп атаки', cons: '-6 макс. ХП', mods: { atk_spd_mult: 0.14, max_hp: -6 } },
+  { id: 'bark_plates', name: 'Пластины Коры', emoji: '🪵', img: './assets/items/item_bark_plates.png', rarity: 'common', tier: 1, price: 26, pros: '+3 брони, +12 макс. ХП', cons: '-5% скорость движения', mods: { armor: 3, max_hp: 12, speed_mult: -0.05 } },
+  { id: 'sharp_chitin', name: 'Острый Хитин', emoji: '🗡️', img: './assets/items/item_sharp_chitin.png', rarity: 'uncommon', tier: 2, price: 36, pros: '+1 пробитие всем снарядам', cons: '-7% темп атаки', mods: { bonus_pierce: 1, atk_spd_mult: -0.07 } },
+  { id: 'twin_cap', name: 'Двойная Шляпка', emoji: '✨', img: './assets/items/item_twin_cap.png', rarity: 'rare', tier: 3, price: 64, pros: '+1 доп. снаряд ко всем залпам', cons: '-14% урона', mods: { bonus_projectiles: 1, dmg_mult: -0.14 } },
+  { id: 'three_eyes', name: 'Третий Глаз', emoji: '👁️', img: './assets/items/item_three_eyes.png', rarity: 'common', tier: 1, price: 26, pros: '+10% шанс крита, +15% крит-урон', cons: '-1 броня', mods: { crit_chance: 0.10, armor: -1 } },
+  { id: 'iron_cap', name: 'Железная Шляпка', emoji: '🛡️', img: './assets/items/item_iron_cap.png', rarity: 'uncommon', tier: 2, price: 42, pros: '+5 брони, +20 макс. ХП', cons: '-10% темп атаки', mods: { armor: 5, max_hp: 20, atk_spd_mult: -0.10 } },
+  { id: 'vampire_moss', name: 'Кровавый Мох', emoji: '🩸', img: './assets/items/item_vampire_moss.png', rarity: 'rare', tier: 3, price: 54, pros: '+3 реген ХП/с, +15 ХП, +12% урон', cons: '-15% Спор', mods: { regen: 3, max_hp: 15, dmg_mult: 0.12 } },
+  { id: 'lucky_cap', name: 'Удачная Шляпка', emoji: '🍀', img: './assets/items/item_lucky_cap.png', rarity: 'common', tier: 1, price: 24, pros: '+15 Удачи, +8% Спор', cons: '-5 макс. ХП', mods: { luck: 15, max_hp: -5 } },
+  { id: 'leaky_pouch', name: 'Дырявый Мешок', emoji: '🎒', img: './assets/items/item_leaky_pouch.png', rarity: 'uncommon', tier: 2, price: 32, pros: '+25% Спор с врагов', cons: '-25% радиус магнита', mods: { harvest_mult: 0.25, pickup_radius_mult: -0.25 } },
+  { id: 'plump_shroom', name: 'Сытый Гриб', emoji: '🍄', img: './assets/items/item_plump_shroom.png', rarity: 'common', tier: 1, price: 24, pros: 'Хилка при полном ХП даёт +10 Спор', cons: '', special: 'Оверхил → +10 Спор', mods: {} },
+  { id: 'bargain_mycelium', name: 'Торговый Мицелий', emoji: '🏷️', img: './assets/items/item_bargain_mycelium.png', rarity: 'uncommon', tier: 2, price: 34, pros: '-15% цена реролла, +12% Спор', cons: '-6% урона', mods: { harvest_mult: 0.12, dmg_mult: -0.06 } },
+  { id: 'heavy_mycelium', name: 'Тяжёлый Мицелий', emoji: '💨', img: './assets/items/item_heavy_mycelium.png', rarity: 'common', tier: 1, price: 26, pros: '+25% отбрасывание, +10% урона', cons: '-6% скорость движения', mods: { dmg_mult: 0.10, speed_mult: -0.06 } },
+  { id: 'spore_bloat', name: 'Раздутая Спора', emoji: '🫧', img: './assets/items/item_spore_bloat.png', rarity: 'uncommon', tier: 2, price: 34, pros: '+22% область и размер снарядов', cons: '-5% скорость снарядов', mods: { area_mult: 0.22 } },
+  { id: 'trigger_tendril', name: 'Нервный Усик', emoji: '〰️', img: './assets/items/item_trigger_tendril.png', rarity: 'uncommon', tier: 2, price: 38, pros: '+22% темп атаки, +10% скорость', cons: '-10% урона', mods: { atk_spd_mult: 0.22, speed_mult: 0.10, dmg_mult: -0.10 } },
+  { id: 'healing_hyphae', name: 'Живые Гифы', emoji: '🌿', img: './assets/items/item_healing_hyphae.png', rarity: 'common', tier: 1, price: 26, pros: '+2.5 регенерации ХП/сек', cons: '-6% урона', mods: { regen: 2.5, dmg_mult: -0.06 } },
+  { id: 'nimble_spores', name: 'Лёгкие Ноги', emoji: '👟', img: './assets/items/item_nimble_spores.png', rarity: 'common', tier: 1, price: 22, pros: '+15% скорость, +5% крит', cons: '-1 броня', mods: { speed_mult: 0.15, crit_chance: 0.05, armor: -1 } },
+];
+
+// =========================================================================
+// CUSTOM HAND-INKED SVG ICONS (REPLACING SYSTEM EMOJIS IN VARIANTS A & B)
+// =========================================================================
+const SVG = {
+  dmg: `<svg viewBox="0 0 24 24" fill="none"><path d="M19 3L10 12M19 3L16 11L12 7L19 3Z" fill="#fde047" stroke="#140f0c" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 10L14 16M6 18L10 14" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  spd: `<svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14H11L10 22L20 10H13L13 2Z" fill="#fde047" stroke="#140f0c" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+  crit: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#f43f5e" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="#fde047" stroke="#140f0c" stroke-width="2"/><path d="M12 2V6M12 18V22M2 12H6M18 12H22" stroke="#140f0c" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  hp: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 20.5S4 15.2 4 9.2C4 6.3 6.2 4.2 8.8 4.2C10.4 4.2 11.4 5 12 6.1C12.6 5 13.6 4.2 15.2 4.2C17.8 4.2 20 6.3 20 9.2C20 15.2 12 20.5 12 20.5Z" fill="#ef4444" stroke="#140f0c" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+  armor: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3L4 6.5V12C4 16.8 7.5 20.2 12 21.5C16.5 20.2 20 16.8 20 12V6.5L12 3Z" fill="#94a3b8" stroke="#140f0c" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+  move: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 17H19L16 11H11L9 7H5V17Z" fill="#38bdf8" stroke="#140f0c" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+  bounce: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 17L10 7L15 15L20 6" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 6H20V10" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  pierce: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 20L19 5M14 5H19V10" stroke="#7dd3fc" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  magnet: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 5V12C6 15.3 8.7 18 12 18C15.3 18 18 15.3 18 12V5" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/><path d="M6 5V8M18 5V8" stroke="#e2e8f0" stroke-width="3.2" stroke-linecap="round"/></svg>`,
+  luck: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5L12 3Z" fill="#4ade80" stroke="#140f0c" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  area: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" fill="#a3e635" fill-opacity="0.35" stroke="#a3e635" stroke-width="2.2" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="3" fill="#fde047"/></svg>`,
+  kb: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 12H18M13 7L19 12L13 17" stroke="#fb923c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  slow: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3V21M4 8L20 16M20 8L4 16" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  pin: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M15 4L20 9L17 12L18 15L14 14L10 18L9 15L4 20L9 15L6 14L10 10L9 6L12 7L15 4Z" fill="currentColor" stroke="#140f0c" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+  reroll: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none"><path d="M4 12A8 8 0 0 1 18.5 7.3M20 4V8H16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12A8 8 0 0 1 5.5 16.7M4 20V16H8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  stats: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M5 18V12M10 18V7M15 18V10M20 18V5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+  merge: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M6 5V11L12 15L18 11V5M12 15V21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
+
+// =========================================================================
+// SHARED INTERACTIVE DEMO STATE
+// =========================================================================
+let uiMode = 'vc';          // 'old' | 'va' | 'vb' | 'vc'
+let artMode = 'ink';        // Variant C card art: 'ink' | 'spot'
+let compareMode = false;    // Side-by-side: Old | Current New Variant
+let state = null;
+let dragSlotIdx = null;
+let toastTimer = null;
+
+function makeInitialState() {
+  return {
+    waveCompleted: 3,
+    nextWave: 4,
+    spores: 68,
+    rerollsUsed: 0,
+    rerollCost: 13,
+    player: {
+      max_hp: 85,
+      armor: 2,
+      regen: 1.0,
+      dmg_mult: 1.08,
+      atk_spd_mult: 1.0,
+      crit_chance: 0.08,
+      speed_mult: 1.0,
+      bonus_bounces: 1,
+      bonus_pierce: 0,
+      pickup_radius: 2.5,
+      luck: 10,
+      harvest_mult: 1.0,
+      weapons: [
+        { id: 'ricochet', level: 1 },
+        { id: 'ricochet', level: 1 },
+        { id: 'shotgun', level: 2 },
+      ],
+      max_weapons: 4,
+      owned_items: { magnetic_spore: 1, toxic_sap: 1 },
+    },
+    offers: [
+      makeWeaponOffer('spore_bomb', 2, 38),
+      makeWeaponOffer('shotgun', 2, 44),
+      makeItemOffer(ITEMS[0]), // Споровый Выброс
+      makeItemOffer(ITEMS[1]), // Сердце Мха
+    ],
+    // UI selections
+    oldSelectedSlot: 0,
+    vaSelectedSlot: null,   // null = popover closed
+    vaInspectedOffer: null, // idx or null
+    vbFocus: null,          // { type: 'offer'|'weapon', idx: number } | null
+    vcSel: null,            // same shape, Variant C
+    dossierOpen: false,
+    jarBounce: false,
+    toast: null,
+  };
+}
+
+function makeWeaponOffer(wid, tier, priceOverride) {
+  const w = WEAPONS[wid];
+  const mults = { 1: 1.0, 2: 1.95, 3: 3.3, 4: 5.2 };
+  const price = priceOverride || Math.round(w.base_price * (mults[tier] || 1) * 1.35);
+  return {
+    kind: 'weapon',
+    id: wid,
+    tier,
+    name: `${w.name} ${TIER_NAMES[tier]}`,
+    shortName: w.name,
+    emoji: w.emoji,
+    img: w.img,
+    price,
+    pros: w.desc,
+    cons: '',
+    chips: w.chips,
+    locked: false,
+    sold: false,
+  };
+}
+
+function makeItemOffer(it) {
+  return {
+    kind: 'item',
+    id: it.id,
+    tier: it.tier,
+    name: it.name,
+    shortName: it.name,
+    emoji: it.emoji,
+    img: it.img,
+    price: it.price,
+    pros: it.pros,
+    cons: it.cons,
+    special: it.special || '',
+    mods: it.mods || {},
+    locked: false,
+    sold: false,
+  };
+}
+
+// Automatically convert item.mods into compact visual chips!
+function getModChips(offer) {
+  if (offer.kind === 'weapon') return offer.chips;
+  const chips = [];
+  if (offer.special) chips.push({ k: 'special', t: offer.special, special: true });
+  const m = offer.mods || {};
+  const map = [
+    ['dmg_mult', 'dmg', v => `${v>0?'+':''}${Math.round(v*100)}%`],
+    ['atk_spd_mult', 'spd', v => `${v>0?'+':''}${Math.round(v*100)}%`],
+    ['crit_chance', 'crit', v => `${v>0?'+':''}${Math.round(v*100)}%`],
+    ['max_hp', 'hp', v => `${v>0?'+':''}${Math.round(v)} ХП`],
+    ['armor', 'armor', v => `${v>0?'+':''}${Math.round(v)} Бр.`],
+    ['regen', 'hp', v => `+${v}/с`],
+    ['speed_mult', 'move', v => `${v>0?'+':''}${Math.round(v*100)}%`],
+    ['bonus_bounces', 'bounce', v => `+${v} Отск.`],
+    ['bonus_pierce', 'pierce', v => `+${v} Проб.`],
+    ['bonus_projectiles', 'dmg', v => `+${v} Снар.`],
+    ['pickup_radius_mult', 'magnet', v => `${v>0?'+':''}${Math.round(v*100)}%`],
+    ['harvest_mult', 'luck', v => `+${Math.round(v*100)}% Спор`],
+    ['luck', 'luck', v => `+${v} Удача`],
+    ['area_mult', 'area', v => `+${Math.round(v*100)}% Зона`],
+  ];
+  for (const [key, icon, fmt] of map) {
+    if (m[key] !== undefined && m[key] !== 0) {
+      chips.push({ k: icon, t: fmt(m[key]), p: m[key] > 0 });
+    }
+  }
+  return chips.slice(0, 3);
+}
+
+// Compute live Before -> After stat deltas for an item offer
+function getStatDeltas(offer) {
+  if (!offer || offer.sold) return [];
+  const p = state.player;
+  if (offer.kind === 'weapon') {
+    const pairIdx = findMergePartnerForOffer(offer);
+    if (pairIdx >= 0) {
+      return [{ label: 'Синергия', text: `Пара к слоту #${pairIdx + 1} → можно слить в Т${TIER_NAMES[offer.tier + 1]}!`, up: true }];
+    }
+    return [{ label: 'Слоты', text: `Оружие: ${p.weapons.length}/${p.max_weapons}`, up: p.weapons.length < p.max_weapons }];
+  }
+  const m = offer.mods || {};
+  const out = [];
+  if (m.dmg_mult) out.push({ label: 'Урон', text: `${Math.round(p.dmg_mult*100)}% → ${Math.round((p.dmg_mult+m.dmg_mult)*100)}%`, up: m.dmg_mult > 0 });
+  if (m.atk_spd_mult) out.push({ label: 'Темп', text: `${Math.round(p.atk_spd_mult*100)}% → ${Math.round((p.atk_spd_mult+m.atk_spd_mult)*100)}%`, up: m.atk_spd_mult > 0 });
+  if (m.max_hp) out.push({ label: 'ХП', text: `${Math.round(p.max_hp)} → ${Math.round(p.max_hp+m.max_hp)}`, up: m.max_hp > 0 });
+  if (m.armor) out.push({ label: 'Броня', text: `${p.armor} → ${p.armor+m.armor}`, up: m.armor > 0 });
+  if (m.crit_chance) out.push({ label: 'Крит', text: `${Math.round(p.crit_chance*100)}% → ${Math.round((p.crit_chance+m.crit_chance)*100)}%`, up: m.crit_chance > 0 });
+  if (m.speed_mult) out.push({ label: 'Скор.', text: `${Math.round(p.speed_mult*100)}% → ${Math.round((p.speed_mult+m.speed_mult)*100)}%`, up: m.speed_mult > 0 });
+  if (m.bonus_bounces) out.push({ label: 'Отскоки', text: `+${p.bonus_bounces} → +${p.bonus_bounces+m.bonus_bounces}`, up: true });
+  if (m.bonus_pierce) out.push({ label: 'Пробитие', text: `+${p.bonus_pierce} → +${p.bonus_pierce+m.bonus_pierce}`, up: true });
+  if (m.pickup_radius_mult) out.push({ label: 'Магнит', text: `${p.pickup_radius.toFixed(1)} → ${(p.pickup_radius*(1+m.pickup_radius_mult)).toFixed(1)}`, up: m.pickup_radius_mult > 0 });
+  return out.slice(0, 3);
+}
+
+// =========================================================================
+// SHOP ACTIONS (MIRRORS shop_system.gd LOGIC)
+// =========================================================================
+function findMergePartnerForOffer(offer) {
+  if (offer.kind !== 'weapon' || offer.tier >= 4) return -1;
+  return state.player.weapons.findIndex(w => w.id === offer.id && w.level === offer.tier);
+}
+
+function findEquippedPartner(slotIdx) {
+  const ws = state.player.weapons;
+  if (slotIdx < 0 || slotIdx >= ws.length) return -1;
+  const cur = ws[slotIdx];
+  if (cur.level >= 4) return -1;
+  return ws.findIndex((w, i) => i !== slotIdx && w.id === cur.id && w.level === cur.level);
+}
+
+function getOfferStatus(offer) {
+  if (offer.sold) return { canBuy: false, canMerge: false, slotsFull: false, hasPair: false };
+  const enough = state.spores >= offer.price;
+  if (offer.kind === 'weapon') {
+    const hasSpace = state.player.weapons.length < state.player.max_weapons;
+    const pairIdx = findMergePartnerForOffer(offer);
+    const canMerge = !hasSpace && pairIdx >= 0;
+    const slotsFull = !hasSpace && pairIdx < 0;
+    return { canBuy: enough && (hasSpace || pairIdx >= 0), canMerge, slotsFull, hasPair: pairIdx >= 0 };
+  }
+  return { canBuy: enough, canMerge: false, slotsFull: false, hasPair: false };
+}
+
+function getDirectUpgradePrice(slot) {
+  const w = WEAPONS[slot.id];
+  const mults = { 1: 1.0, 2: 1.95, 3: 3.3, 4: 5.2 };
+  return Math.round(w.base_price * (mults[slot.level] || 1) * 1.35 * 1.4);
+}
+
+function getSellPrice(slot) {
+  const w = WEAPONS[slot.id];
+  const mults = { 1: 1.0, 2: 1.95, 3: 3.3, 4: 5.2 };
+  return Math.max(8, Math.round(w.base_price * (mults[slot.level] || 1) * 1.35 * 0.5));
+}
+
+function showToast(msg) {
+  state.toast = msg;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { state.toast = null; render(); }, 1800);
+}
+
+function triggerJarBounce() {
+  state.jarBounce = true;
+  setTimeout(() => { state.jarBounce = false; }, 380);
+}
+
+function buyOffer(idx) {
+  const o = state.offers[idx];
+  const st = getOfferStatus(o);
+  if (!st.canBuy) return;
+  state.spores -= o.price;
+  o.sold = true;
+  o.locked = false;
+  triggerJarBounce();
+
+  if (o.kind === 'weapon') {
+    if (state.player.weapons.length < state.player.max_weapons) {
+      state.player.weapons.push({ id: o.id, level: o.tier });
+      showToast(`Куплено: ${o.name}`);
+    } else {
+      const mIdx = findMergePartnerForOffer(o);
+      if (mIdx >= 0) {
+        state.player.weapons[mIdx].level = Math.min(4, o.tier + 1);
+        showToast(`Слияние → ${o.shortName} ${TIER_NAMES[state.player.weapons[mIdx].level]}!`);
+      }
+    }
+  } else {
+    const m = o.mods || {};
+    const p = state.player;
+    if (m.max_hp) p.max_hp += m.max_hp;
+    if (m.armor) p.armor += m.armor;
+    if (m.regen) p.regen += m.regen;
+    if (m.dmg_mult) p.dmg_mult += m.dmg_mult;
+    if (m.atk_spd_mult) p.atk_spd_mult += m.atk_spd_mult;
+    if (m.crit_chance) p.crit_chance += m.crit_chance;
+    if (m.speed_mult) p.speed_mult += m.speed_mult;
+    if (m.bonus_bounces) p.bonus_bounces += m.bonus_bounces;
+    if (m.bonus_pierce) p.bonus_pierce += m.bonus_pierce;
+    if (m.pickup_radius_mult) p.pickup_radius = Math.max(1.2, p.pickup_radius * (1 + m.pickup_radius_mult));
+    if (m.luck) p.luck += m.luck;
+    p.owned_items[o.id] = (p.owned_items[o.id] || 0) + 1;
+    showToast(`Куплено: ${o.name}`);
+  }
+  state.vaInspectedOffer = null;
+  if (state.vcSel && state.vcSel.type === 'offer' && state.vcSel.idx === idx) state.vcSel = null;
+  if (state.vbFocus && state.vbFocus.type === 'offer' && state.vbFocus.idx === idx) {
+    state.vbFocus = null;
+  }
+  render();
+}
+
+function toggleLock(idx) {
+  const o = state.offers[idx];
+  if (o.sold) return;
+  o.locked = !o.locked;
+  showToast(o.locked ? `Закреплено: ${o.shortName}` : `Снята бронь: ${o.shortName}`);
+  render();
+}
+
+function rerollShop() {
+  if (state.spores < state.rerollCost) return;
+  state.spores -= state.rerollCost;
+  state.rerollsUsed += 1;
+  state.rerollCost = Math.round(13 + state.rerollsUsed * 7);
+  triggerJarBounce();
+
+  const kept = state.offers.filter(o => o.locked && !o.sold);
+  const wIds = Object.keys(WEAPONS);
+  const poolItems = [...ITEMS].sort(() => Math.random() - 0.5);
+  const nextOffers = [...kept];
+  let itemPtr = 0;
+
+  while (nextOffers.length < 4) {
+    const pickWeapon = Math.random() < 0.42;
+    if (pickWeapon) {
+      const wid = wIds[Math.floor(Math.random() * wIds.length)];
+      const tier = Math.random() < 0.55 ? 1 : (Math.random() < 0.8 ? 2 : 3);
+      nextOffers.push(makeWeaponOffer(wid, tier));
+    } else {
+      const it = poolItems[itemPtr++ % poolItems.length];
+      nextOffers.push(makeItemOffer(it));
+    }
+  }
+  state.offers = nextOffers;
+  state.vaInspectedOffer = null;
+  if (state.vbFocus && state.vbFocus.type === 'offer') state.vbFocus = null;
+  if (state.vcSel && state.vcSel.type === 'offer') state.vcSel = null;
+  showToast('Лоток обновлён!');
+  render();
+}
+
+function mergeEquipped(slotIdx) {
+  const partner = findEquippedPartner(slotIdx);
+  if (partner < 0) return;
+  const keep = Math.min(slotIdx, partner);
+  const drop = Math.max(slotIdx, partner);
+  state.player.weapons[keep].level = Math.min(4, state.player.weapons[keep].level + 1);
+  const w = WEAPONS[state.player.weapons[keep].id];
+  state.player.weapons.splice(drop, 1);
+  state.oldSelectedSlot = Math.min(keep, state.player.weapons.length - 1);
+  state.vaSelectedSlot = null;
+  state.vbFocus = { type: 'weapon', idx: keep };
+  state.vcSel = { type: 'weapon', idx: keep };
+  showToast(`Сковано! ${w.name} ${TIER_NAMES[state.player.weapons[keep].level]}`);
+  render();
+}
+
+function upgradeWeapon(slotIdx) {
+  const slot = state.player.weapons[slotIdx];
+  if (!slot || slot.level >= 4) return;
+  const cost = getDirectUpgradePrice(slot);
+  if (state.spores < cost) return;
+  state.spores -= cost;
+  slot.level += 1;
+  triggerJarBounce();
+  const w = WEAPONS[slot.id];
+  showToast(`Улучшено: ${w.name} ${TIER_NAMES[slot.level]}`);
+  render();
+}
+
+function sellWeapon(slotIdx) {
+  if (state.player.weapons.length <= 1) return;
+  const slot = state.player.weapons[slotIdx];
+  const refund = getSellPrice(slot);
+  state.spores += refund;
+  state.player.weapons.splice(slotIdx, 1);
+  state.oldSelectedSlot = Math.max(0, Math.min(state.oldSelectedSlot, state.player.weapons.length - 1));
+  state.vaSelectedSlot = null;
+  state.vbFocus = null;
+  state.vcSel = null;
+  triggerJarBounce();
+  showToast(`Продано (+${refund} спор)`);
+  render();
+}
+
+// =========================================================================
+// HTML RENDERERS FOR ALL 3 VARIANTS
+// =========================================================================
+function renderBackdropHTML(dimmed) {
+  return `
+    <div class="corridor-bg">
+      <div class="corridor-floor"></div>
+      <div class="corridor-wall-left"></div>
+      <div class="corridor-wall-right"></div>
+      <img class="corridor-prop-l" src="./assets/sprites/prop_mushrooms.png" alt="" />
+      <img class="corridor-prop-r" src="./assets/sprites/prop_mushrooms.png" alt="" />
+      <img class="corridor-barrel" src="./assets/sprites/barrel.png" alt="" />
+      <img class="corridor-hero" src="./assets/sprites/hero_ricochet.png" alt="" />
+      <div class="corridor-torch-glow"></div>
+      <div class="spore-dot" style="left:16%;top:11%;animation-delay:0s;"></div>
+      <div class="spore-dot teal" style="left:82%;top:9%;animation-delay:1.4s;"></div>
+      <div class="spore-dot" style="left:28%;top:18%;animation-delay:2.6s;"></div>
+      <div class="spore-dot teal" style="left:70%;top:16%;animation-delay:0.8s;"></div>
+    </div>
+  `;
+}
+
+// -------------------------------------------------------------------------
+// 1. "БЫЛО" (CURRENT game_hud.gd)
+// -------------------------------------------------------------------------
+function renderOldHTML() {
+  const p = state.player;
+  const selSlot = Math.min(state.oldSelectedSlot, p.weapons.length - 1);
+  const selW = p.weapons[selSlot];
+  const selDef = selW ? WEAPONS[selW.id] : null;
+  const canMergeSel = findEquippedPartner(selSlot) >= 0;
+
+  const cardsHtml = state.offers.map((o, idx) => {
+    const st = getOfferStatus(o);
+    const borderCol = o.sold ? 'rgba(89,89,97,0.45)' : (o.locked ? '#facc15' : TIER_COLORS[o.tier]);
+    let buyTxt = `КУПИТЬ (${o.price} 🍄)`;
+    if (o.sold) buyTxt = 'КУПЛЕНО';
+    else if (st.slotsFull) buyTxt = 'СЛОТЫ ЗАНЯТЫ';
+    else if (st.canMerge) buyTxt = `⬆ СЛИТЬ (${o.price} 🍄)`;
+
+    return `
+      <div class="old-card ${o.sold ? 'sold' : ''}" style="border-color:${borderCol}">
+        <div class="old-card-top">
+          <span class="old-card-ico">${o.emoji}</span>
+          <span class="old-card-name">${o.name}</span>
+          <button class="old-lock" style="color:${borderCol}" ${o.sold?'disabled':''} onclick="toggleLock(${idx})">${o.locked ? '🔒' : '🔓'}</button>
+        </div>
+        <div class="old-pros">${o.pros}</div>
+        ${o.cons ? `<div class="old-cons">${o.cons}</div>` : ''}
+        <button class="old-buy ${st.canMerge?'merge':''}" ${(!st.canBuy || o.sold)?'disabled':''} onclick="buyOffer(${idx})">${buyTxt}</button>
+      </div>
+    `;
+  }).join('');
+
+  const weaponsHtml = Array.from({ length: p.max_weapons }).map((_, i) => {
+    if (i < p.weapons.length) {
+      const sl = p.weapons[i];
+      const w = WEAPONS[sl.id];
+      const isSel = i === selSlot;
+      const canM = findEquippedPartner(i) >= 0;
+      return `
+        <button class="old-wslot ${isSel?'sel':''} ${canM?'pair':''}" style="color:${TIER_COLORS[sl.level]};${!isSel && !canM ? 'border-color:'+TIER_COLORS[sl.level] : ''}" onclick="state.oldSelectedSlot=${i};render();">
+          ${w.emoji}${canM ? ' 🔀' : ''}<br/>Т${TIER_NAMES[sl.level]}
+        </button>
+      `;
+    }
+    return `<button class="old-wslot empty" disabled>Пусто</button>`;
+  }).join('');
+
+  const upgCost = selW ? getDirectUpgradePrice(selW) : 0;
+  const sellVal = selW ? getSellPrice(selW) : 0;
+
+  return `
+    ${renderBackdropHTML(true)}
+    <div class="old-overlay">
+      <div class="old-modal">
+        <div class="old-hdr">
+          <div class="old-title">МАГАЗИН — ВОЛНА ${state.waveCompleted} ПРОЙДЕНА</div>
+          <div class="old-pill">🍄 ${state.spores}</div>
+        </div>
+        <div class="old-stats">❤️${Math.round(p.max_hp)}  🛡️${p.armor}  ⚔️${Math.round(p.dmg_mult*100)}%  ⚡${Math.round(p.atk_spd_mult*100)}%  🎯${Math.round(p.crit_chance*100)}%  🔵+${p.bonus_bounces}  🧲${p.pickup_radius.toFixed(1)}</div>
+        <div class="old-grid">${cardsHtml}</div>
+        <div class="old-wlabel">ТВОЁ ОРУЖИЕ (нажми для слияния 2×, апгрейда или продажи):</div>
+        <div class="old-wrow">${weaponsHtml}</div>
+        ${canMergeSel ? `<button class="old-merge-btn" onclick="mergeEquipped(${selSlot})">🔀 СЛИТЬ 2× → Т${TIER_NAMES[selW.level+1]} (БЕСПЛАТНО!)</button>` : ''}
+        <div class="old-wactions">
+          <button class="old-sec-btn" style="flex:1" ${(selW.level>=4 || state.spores<upgCost)?'disabled':''} onclick="upgradeWeapon(${selSlot})">
+            ${selW.level>=4 ? `${selDef.name} МАКС (ТИР IV)` : `⬆ Апгрейд → Т${TIER_NAMES[selW.level+1]} (${upgCost} 🍄)`}
+          </button>
+          <button class="old-sec-btn" style="width:125px" ${p.weapons.length<=1?'disabled':''} onclick="sellWeapon(${selSlot})">💰 Продать (+${sellVal})</button>
+        </div>
+        <div class="old-bot">
+          <button class="old-sec-btn" style="width:165px;height:48px" ${state.spores<state.rerollCost?'disabled':''} onclick="rerollShop()">🎲 Реролл (${state.rerollCost} 🍄)</button>
+          <button class="old-prim-btn" onclick="showToast('Старт Волны ${state.nextWave}!');render();">ВОЛНА ${state.nextWave} →</button>
+        </div>
+      </div>
+    </div>
+    ${state.toast ? `<div class="toast-msg">${state.toast}</div>` : ''}
+  `;
+}
+
+// -------------------------------------------------------------------------
+// 2. "СТАЛО — ВАРИАНТ А" (ГРИБНОЙ ПРИЛАВОК: ДЕРЕВО + БАНКА + ПОПОВЕР)
+// -------------------------------------------------------------------------
+function renderChipsHTML(chips) {
+  return chips.map(c => {
+    if (c.special) return `<span class="stat-chip special">${c.t}</span>`;
+    return `<span class="stat-chip ${c.p ? 'pos' : 'neg'}">${SVG[c.k] || ''}${c.t}</span>`;
+  }).join('');
+}
+
+function renderVariantAHTML() {
+  const p = state.player;
+  const inspectedOffer = state.vaInspectedOffer !== null ? state.offers[state.vaInspectedOffer] : null;
+  const deltas = getStatDeltas(inspectedOffer);
+
+  // Check which weapon slots have a matching pair in the shop right now
+  const shopWeaponPairs = new Set();
+  state.offers.forEach(o => {
+    if (!o.sold && o.kind === 'weapon') {
+      const m = findMergePartnerForOffer(o);
+      if (m >= 0) shopWeaponPairs.add(m);
+    }
+  });
+
+  const cardsHtml = state.offers.map((o, idx) => {
+    const st = getOfferStatus(o);
+    const tCol = TIER_COLORS[o.tier];
+    if (o.sold) {
+      return `
+        <div class="va-card sold">
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+            <div class="va-sold-stamp">ЗАБРАНО</div>
+          </div>
+        </div>
+      `;
+    }
+
+    const chips = getModChips(o);
+    const isInsp = state.vaInspectedOffer === idx;
+    let btnClass = '';
+    let btnInner = `<img src="./assets/sprites/spore_big.png" alt=""/><span>${o.price}</span>`;
+    if (st.slotsFull) {
+      btnClass = 'slots-full';
+      btnInner = `СЛОТЫ ЗАНЯТЫ`;
+    } else if (st.canMerge) {
+      btnClass = st.canBuy ? 'merge-buy' : 'cant-afford';
+      btnInner = `${SVG.merge}<span>СЛИТЬ • ${o.price}</span>`;
+    } else if (!st.canBuy) {
+      btnClass = 'cant-afford';
+    }
+
+    return `
+      <div class="va-card tier-${o.tier} ${o.locked?'locked':''} ${isInsp?'inspected':''}"
+           onclick="state.vaInspectedOffer=(state.vaInspectedOffer===${idx}?null:${idx});state.vaSelectedSlot=null;render();"
+           onmouseenter="if(state.vaInspectedOffer!==${idx}){state.vaInspectedOffer=${idx};updateDeltaBarOnly();}">
+        ${st.hasPair ? `<div class="va-pair-badge ink-stroke-sm">2× ПАРА В ПОЯСЕ!</div>` : ''}
+        <div class="va-card-top">
+          <span class="va-tier-pill" style="background:${tCol}">Т${TIER_NAMES[o.tier]}</span>
+          <span class="va-card-name ink-stroke-sm">${o.shortName}</span>
+          <button class="va-lock-pin ${o.locked?'pinned':''}" title="Закрепить на следующую волну" onclick="event.stopPropagation();toggleLock(${idx})">${SVG.pin}</button>
+        </div>
+        <div class="va-art-wrap">
+          <div class="va-art-aura" style="background:${tCol}"></div>
+          <img class="va-art-img" src="${o.img}" alt="${o.name}" />
+        </div>
+        <div class="va-chips-row">${renderChipsHTML(chips)}</div>
+        <button class="va-price-btn ink-stroke-sm ${btnClass}" ${!st.canBuy?'disabled':''} onclick="event.stopPropagation();buyOffer(${idx})">
+          ${btnInner}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  // Belt weapon slots (with Drag-to-Merge!)
+  const hasAnyMerge = p.weapons.some((_, i) => findEquippedPartner(i) >= 0);
+  const slotsHtml = Array.from({ length: p.max_weapons }).map((_, i) => {
+    if (i < p.weapons.length) {
+      const sl = p.weapons[i];
+      const w = WEAPONS[sl.id];
+      const isSel = state.vaSelectedSlot === i;
+      const canM = findEquippedPartner(i) >= 0;
+      const isShopPair = shopWeaponPairs.has(i);
+      return `
+        <div class="va-wslot ${isSel?'selected':''} ${canM?'can-merge':''} ${isShopPair?'shop-pair':''}"
+             draggable="true"
+             ondragstart="dragSlotIdx=${i}"
+             ondragover="event.preventDefault();this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="event.preventDefault();this.classList.remove('drag-over');handleSlotDrop(${i})"
+             onclick="state.vaSelectedSlot=(state.vaSelectedSlot===${i}?null:${i});state.vaInspectedOffer=null;render();">
+          ${canM ? `<div class="va-wslot-merge-tag ink-stroke-sm">2× СЛИТЬ</div>` : ''}
+          <img src="${w.img}" alt="${w.name}" />
+          <span class="va-wslot-tier" style="background:${TIER_COLORS[sl.level]}">${TIER_NAMES[sl.level]}</span>
+        </div>
+      `;
+    }
+    return `<div class="va-wslot empty">Пусто</div>`;
+  }).join('');
+
+  // Contextual Popover above weapon belt
+  let popoverHtml = '';
+  if (state.vaSelectedSlot !== null && state.vaSelectedSlot < p.weapons.length) {
+    const idx = state.vaSelectedSlot;
+    const sl = p.weapons[idx];
+    const w = WEAPONS[sl.id];
+    const canM = findEquippedPartner(idx) >= 0;
+    const upgCost = getDirectUpgradePrice(sl);
+    const sellVal = getSellPrice(sl);
+    popoverHtml = `
+      <div class="va-popover">
+        <div class="va-pop-top">
+          <img src="${w.img}" alt="${w.name}" />
+          <div class="va-pop-info">
+            <div class="va-pop-name ink-stroke-sm">${w.name} • Тир ${TIER_NAMES[sl.level]}</div>
+            <div class="va-pop-desc">${w.desc}</div>
+          </div>
+          <button class="va-pop-close" onclick="state.vaSelectedSlot=null;render();">×</button>
+        </div>
+        <div class="va-pop-btns">
+          ${canM ? `<button class="va-pop-btn merge ink-stroke-sm" onclick="mergeEquipped(${idx})">${SVG.merge} Слить в Т${TIER_NAMES[sl.level+1]} (0)</button>` : ''}
+          <button class="va-pop-btn upg" ${(sl.level>=4 || state.spores<upgCost)?'disabled':''} onclick="upgradeWeapon(${idx})">
+            ${sl.level>=4 ? 'МАКС ТИР IV' : `Ковка Т${TIER_NAMES[sl.level+1]} (${upgCost})`}
+          </button>
+          <button class="va-pop-btn sell ink-stroke-sm" ${p.weapons.length<=1?'disabled':''} onclick="sellWeapon(${idx})">Продать +${sellVal}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  const jarPct = Math.min(92, Math.max(18, Math.round((state.spores / 100) * 100)));
+  const deltaContent = deltas.length
+    ? deltas.map(d => `<span class="delta-pill"><span>${d.label}:</span><span class="${d.up?'up':'dn'}">${d.text}</span></span>`).join(' • ')
+    : `<span>Наведи или нажми на товар — покажу точное изменение статов</span>`;
+
+  return `
+    ${renderBackdropHTML(false)}
+    <div class="va-root">
+      <div class="va-top-strip">
+        <div class="va-header-row">
+          <div class="va-wood-sign">
+            <div>
+              <div class="va-sign-title ink-stroke">ПРИВАЛ • ВОЛНА ${state.waveCompleted}</div>
+              <div class="va-sign-sub ink-stroke-sm">Закупись перед спуском глубже</div>
+            </div>
+          </div>
+          <div class="va-spore-jar ${state.jarBounce?'jar-bounce':''}">
+            <div class="va-jar-liquid" style="height:${jarPct}%"></div>
+            <img src="./assets/sprites/spore_big.png" alt="Споры" />
+            <span class="va-spore-val ink-stroke">${state.spores}</span>
+          </div>
+          <button class="va-dossier-btn ink-stroke-sm" onclick="state.dossierOpen=true;render();">
+            ${SVG.stats}
+            <span>Статы</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="va-delta-strip ${deltas.length?'active':''}" id="vaDeltaStrip">
+        ${deltaContent}
+      </div>
+
+      <div class="va-counter-board">
+        <div class="va-moss-corner tl"></div>
+        <div class="va-moss-corner tr"></div>
+        ${cardsHtml}
+      </div>
+
+      <div class="va-belt-wrap">
+        ${popoverHtml}
+        <div class="va-belt-hdr">
+          <span class="ink-stroke-sm">ПОЯС ОРУЖИЯ (${p.weapons.length}/${p.max_weapons})</span>
+          <span class="va-belt-hint">${hasAnyMerge ? 'Перетащи 2 одинаковых друг на друга!' : 'Нажми на слот для ковки или продажи'}</span>
+        </div>
+        <div class="va-belt-slots">${slotsHtml}</div>
+      </div>
+
+      <div class="va-bottom-row">
+        <button class="va-reroll-btn ink-stroke-sm" ${state.spores<state.rerollCost?'disabled':''} onclick="rerollShop()">
+          <span style="display:flex;align-items:center;gap:5px;">${SVG.reroll} Перетрясти</span>
+          <span class="va-reroll-cost"><img src="./assets/sprites/spore_big.png" alt=""/>${state.rerollCost}</span>
+        </button>
+        <button class="va-next-btn ink-stroke" onclick="showToast('Спуск на Волну ${state.nextWave}!');render();">
+          В КОРИДОР • ВОЛНА ${state.nextWave} →
+        </button>
+      </div>
+    </div>
+    ${state.dossierOpen ? renderDossierHTML() : ''}
+    ${state.toast ? `<div class="toast-msg">${state.toast}</div>` : ''}
+  `;
+}
+
+// -------------------------------------------------------------------------
+// 3. "СТАЛО — ВАРИАНТ Б" (КАМЕННЫЙ АЛТАРЬ + ФИКСИРОВАННЫЙ ИНСПЕКТОР)
+// -------------------------------------------------------------------------
+function renderVariantBHTML() {
+  const p = state.player;
+  const shopWeaponPairs = new Set();
+  state.offers.forEach(o => {
+    if (!o.sold && o.kind === 'weapon') {
+      const m = findMergePartnerForOffer(o);
+      if (m >= 0) shopWeaponPairs.add(m);
+    }
+  });
+
+  const tilesHtml = state.offers.map((o, idx) => {
+    const st = getOfferStatus(o);
+    const tCol = TIER_COLORS[o.tier];
+    const focused = state.vbFocus && state.vbFocus.type === 'offer' && state.vbFocus.idx === idx;
+    if (o.sold) {
+      return `
+        <div class="vb-tile sold">
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+            <div class="va-sold-stamp" style="border-color:rgba(134,239,172,0.3);color:rgba(134,239,172,0.45);">КУПЛЕНО</div>
+          </div>
+        </div>
+      `;
+    }
+
+    const gems = Array.from({ length: o.tier }).map(() => `<span class="vb-gem" style="background:${tCol}"></span>`).join('');
+    const chips = getModChips(o).slice(0, 2);
+    let pillCls = '';
+    let pillTxt = `<img src="./assets/sprites/spore_big.png" alt=""/>${o.price}`;
+    if (st.slotsFull) { pillCls = 'full'; pillTxt = 'ПОЛНО'; }
+    else if (st.canMerge) { pillCls = st.canBuy ? 'merge' : 'cant'; pillTxt = `2× ${o.price}`; }
+    else if (!st.canBuy) { pillCls = 'cant'; }
+
+    return `
+      <div class="vb-tile ${focused?'focused':''} ${o.locked?'locked':''}"
+           onclick="state.vbFocus={type:'offer',idx:${idx}};render();">
+        ${st.hasPair ? `<div class="va-pair-badge ink-stroke-sm" style="background:linear-gradient(180deg,#facc15,#ca8a04);color:#140f0c;">ПАРА!</div>` : ''}
+        <div class="vb-tile-head">
+          <div class="vb-tier-gems">${gems}</div>
+          <div class="vb-tile-title ink-stroke-sm">${o.shortName}</div>
+          <button class="va-lock-pin ${o.locked?'pinned':''}" style="width:24px;height:24px;" onclick="event.stopPropagation();toggleLock(${idx})">${SVG.pin}</button>
+        </div>
+        <div class="vb-art-stage">
+          <div class="vb-art-ring" style="--glow-col:${tCol}44;"></div>
+          <img src="${o.img}" alt="${o.name}" />
+        </div>
+        <div class="vb-tile-foot">
+          <div class="vb-mini-chips">${renderChipsHTML(chips)}</div>
+          <button class="vb-buy-pill ${pillCls}" ${!st.canBuy?'disabled':''} onclick="event.stopPropagation();buyOffer(${idx})">${pillTxt}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Fixed-height Live Inspector Strip
+  let inspAvatar = './assets/sprites/hero_prospector.png';
+  let inspTitle = 'Старьёвщик-Грибник';
+  let inspDesc = p.weapons.some((_, i) => findEquippedPartner(i) >= 0)
+    ? 'Вижу пару одинаковых пушек! Нажми на слот внизу — скуём в Тир II бесплатно!'
+    : 'Нажми на любой товар или пушку — покажу точный эффект и прирост статов.';
+  let inspActions = `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <span class="stat-chip pos">${SVG.hp} ${Math.round(p.max_hp)}</span>
+      <span class="stat-chip pos">${SVG.dmg} ${Math.round(p.dmg_mult*100)}%</span>
+      <span class="stat-chip pos">${SVG.armor} ${p.armor}</span>
+      <span class="stat-chip pos">${SVG.bounce} +${p.bonus_bounces}</span>
+    </div>`;
+
+  if (state.vbFocus && state.vbFocus.type === 'offer') {
+    const idx = state.vbFocus.idx;
+    const o = state.offers[idx];
+    if (o && !o.sold) {
+      const deltas = getStatDeltas(o);
+      inspAvatar = o.img;
+      inspTitle = `${o.name}`;
+      inspDesc = o.pros + (o.cons ? ` (${o.cons})` : '');
+      inspActions = deltas.length
+        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;">${deltas.map(d => `<span class="delta-pill"><span style="color:#94a3b8">${d.label}:</span> <span class="${d.up?'up':'dn'}">${d.text}</span></span>`).join('')}</div>`
+        : '';
+    }
+  } else if (state.vbFocus && state.vbFocus.type === 'weapon') {
+    const idx = state.vbFocus.idx;
+    const sl = p.weapons[idx];
+    if (sl) {
+      const w = WEAPONS[sl.id];
+      const canM = findEquippedPartner(idx) >= 0;
+      const upgCost = getDirectUpgradePrice(sl);
+      const sellVal = getSellPrice(sl);
+      inspAvatar = w.img;
+      inspTitle = `${w.name} • Тир ${TIER_NAMES[sl.level]}`;
+      inspDesc = w.desc;
+      inspActions = `
+        <div class="vb-insp-actions">
+          ${canM ? `<button class="vb-insp-btn merge ink-stroke-sm" onclick="mergeEquipped(${idx})">${SVG.merge} Слить Т${TIER_NAMES[sl.level+1]} (0)</button>` : ''}
+          <button class="vb-insp-btn upg" ${(sl.level>=4 || state.spores<upgCost)?'disabled':''} onclick="upgradeWeapon(${idx})">
+            ${sl.level>=4 ? 'МАКС' : `Ковка Т${TIER_NAMES[sl.level+1]} (${upgCost})`}
+          </button>
+          <button class="vb-insp-btn sell ink-stroke-sm" ${p.weapons.length<=1?'disabled':''} onclick="sellWeapon(${idx})">+${sellVal}</button>
+        </div>
+      `;
+    }
+  }
+
+  const slotsHtml = Array.from({ length: p.max_weapons }).map((_, i) => {
+    if (i < p.weapons.length) {
+      const sl = p.weapons[i];
+      const w = WEAPONS[sl.id];
+      const focused = state.vbFocus && state.vbFocus.type === 'weapon' && state.vbFocus.idx === i;
+      const canM = findEquippedPartner(i) >= 0;
+      const isPair = shopWeaponPairs.has(i);
+      return `
+        <div class="vb-wslot ${focused?'focused':''} ${canM?'can-merge':''} ${isPair?'shop-pair':''}"
+             draggable="true"
+             ondragstart="dragSlotIdx=${i}"
+             ondragover="event.preventDefault();this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="event.preventDefault();this.classList.remove('drag-over');handleSlotDrop(${i})"
+             onclick="state.vbFocus={type:'weapon',idx:${i}};render();">
+          ${canM ? `<div class="va-wslot-merge-tag ink-stroke-sm">2×</div>` : ''}
+          <img src="${w.img}" alt="${w.name}" />
+          <span class="va-wslot-tier" style="background:${TIER_COLORS[sl.level]}">${TIER_NAMES[sl.level]}</span>
+        </div>
+      `;
+    }
+    return `<div class="vb-wslot empty">Слот ${i+1}</div>`;
+  }).join('');
+
+  return `
+    ${renderBackdropHTML(false)}
+    <div class="vb-root">
+      <div class="vb-header">
+        <div class="vb-wave-badge">
+          <div class="vb-wave-main ink-stroke-sm">ВОЛНА ${state.waveCompleted} ЗАЧИЩЕНА</div>
+          <div class="vb-wave-sub">Грибной привал • Подготовка</div>
+        </div>
+        <div class="vb-right-hdr">
+          <div class="vb-spore-chip ${state.jarBounce?'jar-bounce':''}">
+            <img src="./assets/sprites/spore_big.png" alt="Споры" />
+            <span class="ink-stroke">${state.spores}</span>
+          </div>
+          <button class="vb-stats-btn" title="Досье героя" onclick="state.dossierOpen=true;render();">${SVG.stats}</button>
+        </div>
+      </div>
+
+      <div class="vb-grid">${tilesHtml}</div>
+
+      <div class="vb-inspector">
+        <div class="vb-insp-avatar"><img src="${inspAvatar}" alt="" /></div>
+        <div class="vb-insp-body">
+          <div class="vb-insp-title-row">
+            <div class="vb-insp-title ink-stroke-sm">${inspTitle}</div>
+          </div>
+          <div class="vb-insp-desc">${inspDesc}</div>
+          ${inspActions}
+        </div>
+      </div>
+
+      <div class="vb-weapons-bar">${slotsHtml}</div>
+
+      <div class="vb-bottom">
+        <button class="vb-reroll ink-stroke-sm" ${state.spores<state.rerollCost?'disabled':''} onclick="rerollShop()">
+          ${SVG.reroll}
+          <span>Реролл</span>
+          <span style="color:#fde047;display:inline-flex;align-items:center;gap:3px;">
+            <img src="./assets/sprites/spore_big.png" style="width:15px;height:15px;" alt=""/>${state.rerollCost}
+          </span>
+        </button>
+        <button class="vb-next" onclick="showToast('Спуск на Волну ${state.nextWave}!');render();">
+          ВОЛНА ${state.nextWave} →
+        </button>
+      </div>
+    </div>
+    ${state.dossierOpen ? renderDossierHTML() : ''}
+    ${state.toast ? `<div class="toast-msg">${state.toast}</div>` : ''}
+  `;
+}
+
+// -------------------------------------------------------------------------
+// 4. "СТАЛО — ВАРИАНТ В" (SHROOM & GLOOM: ТУШЬ, БУМАГА, КОМИКС)
+// -------------------------------------------------------------------------
+const VC_TIER_INK = { 1: '#1c1c1c', 2: '#1d4ed8', 3: '#7e22ce', 4: '#b45309' };
+const VC_HAND = [ { x: 18, y: 22, r: -8 }, { x: 136, y: 5, r: -2.5 }, { x: 254, y: 5, r: 2.5 }, { x: 372, y: 22, r: 8 } ];
+const VC_SLOT_ROT = [-2, 1.5, -1, 2];
+const PIN_SVG = `<svg class="vc-pin" viewBox="0 0 30 34"><ellipse cx="15" cy="10" rx="11" ry="9" fill="#ef4444" stroke="#111" stroke-width="3"/><ellipse cx="12" cy="7" rx="3.5" ry="2.5" fill="#fff" opacity=".7"/><path d="M15 19 L15 33" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+const TAIL_SVG = `<svg class="vc-bubble-tail" viewBox="0 0 36 30"><path d="M36 2 L2 17 L36 26" fill="#eef1e6" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
+const SPORE_IMG = `<img src="./assets/sprites/spore_big.png" alt=""/>`;
+
+function vcArt(src, alt) { return `<img class="vc-art ${artMode}" src="${src}" alt="${alt}"/>`; }
+
+function vcTapOffer(idx) {
+  const o = state.offers[idx];
+  if (!o || o.sold) return;
+  const isSel = state.vcSel && state.vcSel.type === 'offer' && state.vcSel.idx === idx;
+  if (isSel && getOfferStatus(o).canBuy) { buyOffer(idx); return; }
+  state.vcSel = { type: 'offer', idx };
+  render();
+}
+
+function vcTapSlot(i) {
+  const isSel = state.vcSel && state.vcSel.type === 'weapon' && state.vcSel.idx === i;
+  state.vcSel = isSel ? null : { type: 'weapon', idx: i };
+  render();
+}
+
+function vcChipsHTML(chips) {
+  return chips.map(c => {
+    if (c.special) return `<span class="vc-chip special">${c.t}</span>`;
+    return `<span class="vc-chip ${c.p ? '' : 'neg'}">${SVG[c.k] || ''}${c.t}</span>`;
+  }).join('');
+}
+
+function vcBubbleHTML() {
+  const p = state.player;
+  const sel = state.vcSel;
+  const hasMerge = p.weapons.some((_, i) => findEquippedPartner(i) >= 0);
+
+  if (sel && sel.type === 'offer' && state.offers[sel.idx] && !state.offers[sel.idx].sold) {
+    const o = state.offers[sel.idx];
+    const st = getOfferStatus(o);
+    const deltas = getStatDeltas(o);
+    let buyCls = 'buy', buyTxt = `Беру ${SPORE_IMG}${o.price}`;
+    if (st.slotsFull) { buyCls = 'paper'; buyTxt = 'Слоты заняты'; }
+    else if (st.canMerge) { buyCls = st.canBuy ? 'merge' : 'poor'; buyTxt = `Слить ${SPORE_IMG}${o.price}`; }
+    else if (!st.canBuy) { buyCls = 'poor'; buyTxt = `Мало спор ${SPORE_IMG}${o.price}`; }
+    return `
+      <div class="vc-speaker">Грибница:</div>
+      <div class="vc-b-title">${o.name}</div>
+      <div class="vc-b-desc">${o.pros}${o.cons ? ` <span class="neg">— ${o.cons}</span>` : ''}</div>
+      ${deltas.length ? `<div class="vc-b-deltas">${deltas.map(d => `<div>${d.label}: <span class="${d.up ? 'up' : 'dn'}">${d.text}</span></div>`).join('')}</div>` : ''}
+      <div class="vc-b-actions">
+        <button class="vc-btn ink ${buyCls} ink-stroke-sm" ${!st.canBuy ? 'disabled' : ''} onclick="buyOffer(${sel.idx})">${buyTxt}</button>
+        <button class="vc-btn ink paper" onclick="toggleLock(${sel.idx})">${o.locked ? 'Отпустить' : 'Отложить'}</button>
+      </div>
+    `;
+  }
+
+  if (sel && sel.type === 'weapon' && p.weapons[sel.idx]) {
+    const i = sel.idx;
+    const sl = p.weapons[i];
+    const w = WEAPONS[sl.id];
+    const canM = findEquippedPartner(i) >= 0;
+    const upg = getDirectUpgradePrice(sl);
+    const sell = getSellPrice(sl);
+    return `
+      <div class="vc-speaker">Грибница:</div>
+      <div class="vc-b-title">${w.name} · ${TIER_NAMES[sl.level]}</div>
+      <div class="vc-b-desc">${canM ? 'О, двойняшка! Сплавлю две в одну — <b>даром</b>.' : w.desc}</div>
+      <div class="vc-b-actions">
+        ${canM ? `<button class="vc-btn ink merge ink-stroke-sm" onclick="mergeEquipped(${i})">Слить → ${TIER_NAMES[sl.level + 1]}</button>` : ''}
+        ${sl.level < 4 ? `<button class="vc-btn ink buy ink-stroke-sm" ${state.spores < upg ? 'disabled' : ''} onclick="upgradeWeapon(${i})">Ковка ${SPORE_IMG}${upg}</button>` : ''}
+        <button class="vc-btn ink sell ink-stroke-sm" ${p.weapons.length <= 1 ? 'disabled' : ''} onclick="sellWeapon(${i})">Продать +${sell}</button>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="vc-speaker">Грибница:</div>
+    <div class="vc-b-title">Живой? Тогда торгуем.</div>
+    <div class="vc-b-desc">${hasMerge
+      ? 'Вижу у тебя две одинаковые пушки. Кинь одну на другую — сплавлю <b>бесплатно</b>.'
+      : 'Тыкни карту — расскажу, что даст. Тыкни ещё раз — она твоя.'}</div>
+    <div class="vc-b-deltas" style="flex-direction:row;flex-wrap:wrap;gap:4px 12px;">
+      <span class="vc-chip">${SVG.hp}${Math.round(p.max_hp)}</span>
+      <span class="vc-chip">${SVG.dmg}${Math.round(p.dmg_mult * 100)}%</span>
+      <span class="vc-chip">${SVG.spd}${Math.round(p.atk_spd_mult * 100)}%</span>
+      <span class="vc-chip">${SVG.armor}${p.armor}</span>
+    </div>
+  `;
+}
+
+function renderVariantCHTML() {
+  const p = state.player;
+  const sel = state.vcSel;
+
+  const shopWeaponPairs = new Set();
+  state.offers.forEach(o => {
+    if (!o.sold && o.kind === 'weapon') {
+      const m = findMergePartnerForOffer(o);
+      if (m >= 0) shopWeaponPairs.add(m);
+    }
+  });
+
+  const cardsHtml = state.offers.map((o, idx) => {
+    const pos = VC_HAND[idx] || VC_HAND[0];
+    const style = `left:${pos.x}px;--y:${pos.y}px;--r:${pos.r}deg;--glow:${TIER_COLORS[o.tier]};`;
+    if (o.sold) {
+      return `<div class="vc-card ink ghost" style="${style}"><div class="vc-ghost-stamp">ЗАБРАНО</div></div>`;
+    }
+    const st = getOfferStatus(o);
+    const lifted = sel && sel.type === 'offer' && sel.idx === idx;
+    const typeTxt = o.kind === 'weapon' ? `Оружие · ${TIER_NAMES[o.tier]}` : `Предмет · ${TIER_NAMES[o.tier]}`;
+    return `
+      <div class="vc-card ink ${lifted ? 'lifted' : ''}" style="${style}" onclick="vcTapOffer(${idx})">
+        ${o.locked ? PIN_SVG : ''}
+        ${st.hasPair ? `<div class="vc-splat ink">2×!</div>` : ''}
+        <div class="vc-cost ink ${!st.canBuy && !st.slotsFull ? 'poor' : ''}">${o.price}</div>
+        <div class="vc-card-in">
+          <div class="vc-c-title">${o.shortName}</div>
+          <div class="vc-artbox ink">${vcArt(o.img, o.name)}</div>
+          <div class="vc-type" style="--tc:${VC_TIER_INK[o.tier]}">${typeTxt}</div>
+          <div class="vc-chips">${vcChipsHTML(getModChips(o).slice(0, 2))}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Weapon slots + dashed "merge" arcs between equal pairs (S&G aim-line vibe)
+  const slotCenter = i => 60.25 + i * 130.5;
+  const arcs = [];
+  const used = new Set();
+  p.weapons.forEach((w, i) => {
+    if (used.has(i)) return;
+    const j = findEquippedPartner(i);
+    if (j > i && !used.has(j)) {
+      used.add(i); used.add(j);
+      const x1 = slotCenter(i), x2 = slotCenter(j), mx = (x1 + x2) / 2;
+      const d = `M${x1} 40 Q${mx} -14 ${x2} 40`;
+      arcs.push(`<path d="${d}" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 13"/>
+                 <path d="${d}" fill="none" stroke="#e3e9da" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 13"/>`);
+    }
+  });
+
+  const slotsHtml = Array.from({ length: p.max_weapons }).map((_, i) => {
+    if (i < p.weapons.length) {
+      const sl = p.weapons[i];
+      const w = WEAPONS[sl.id];
+      const isSel = sel && sel.type === 'weapon' && sel.idx === i;
+      const isPair = shopWeaponPairs.has(i);
+      return `
+        <div class="vc-slot ink ${isSel ? 'sel' : ''} ${isPair ? 'shop-pair' : ''}" style="--r:${VC_SLOT_ROT[i]}deg"
+             draggable="true"
+             ondragstart="dragSlotIdx=${i}"
+             ondragover="event.preventDefault();this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="event.preventDefault();this.classList.remove('drag-over');handleSlotDrop(${i})"
+             onclick="vcTapSlot(${i})">
+          ${vcArt(w.img, w.name)}
+          <span class="vc-slot-tier vc-blob" style="--bg:${VC_TIER_INK[sl.level]};position:absolute;">${TIER_NAMES[sl.level]}</span>
+        </div>
+      `;
+    }
+    return `<div class="vc-slot ink empty">пусто</div>`;
+  }).join('');
+
+  const hasMerge = arcs.length > 0;
+
+  return `
+    <div class="vc-world">
+      <div class="vc-world-tex"></div>
+      <div class="vc-world-dark"></div>
+      <div class="vc-world-light"></div>
+      <div class="vc-world-glow"></div>
+      <div class="spore-dot teal" style="left:12%;top:8%;animation-delay:0s;"></div>
+      <div class="spore-dot teal" style="left:88%;top:22%;animation-delay:1.2s;"></div>
+      <div class="spore-dot" style="left:46%;top:13%;animation-delay:2.4s;"></div>
+      <div class="spore-dot teal" style="left:6%;top:52%;animation-delay:3.1s;"></div>
+      <div class="spore-dot teal" style="left:93%;top:60%;animation-delay:0.6s;"></div>
+    </div>
+    <div class="vc-root">
+      <div class="vc-top">
+        <div class="vc-gauge ink ${state.jarBounce ? 'jar-bounce' : ''}">
+          <span class="vc-gauge-num ink-stroke">${state.spores}</span>
+          <img class="vc-gauge-ico" src="./assets/sprites/spore_big.png" alt="Споры"/>
+        </div>
+        <div class="vc-title-wrap">
+          <div class="vc-title">Грибная лавка</div>
+          <div class="vc-sub ink-stroke-sm">Волна ${state.waveCompleted} пережита · дальше ${state.nextWave}</div>
+        </div>
+        <button class="vc-blob vc-stats-blob ink-stroke-sm" onclick="state.dossierOpen=true;render();">${SVG.stats}<span>Статы</span></button>
+      </div>
+
+      <div class="vc-merchant">
+        <img class="vc-shroomkeeper" src="./assets/sprites/enemy_shooter_alt.png" alt="Грибница"/>
+        <div class="vc-keeper-tag vc-blob ink-stroke-sm">Грибница</div>
+        <div class="vc-bubble ink">${TAIL_SVG}${vcBubbleHTML()}</div>
+      </div>
+
+      <div class="vc-hand">${cardsHtml}</div>
+
+      <div class="vc-belt">
+        <div class="vc-belt-label ink-stroke-sm">
+          <span>Твой арсенал ${p.weapons.length}/${p.max_weapons}</span>
+          <small>${hasMerge ? 'перетащи пару друг на друга' : 'тыкни пушку — ковка / продажа'}</small>
+        </div>
+        <div class="vc-belt-slots">
+          <svg class="vc-arc" viewBox="0 0 512 44" preserveAspectRatio="none">${arcs.join('')}</svg>
+          ${slotsHtml}
+        </div>
+      </div>
+
+      <div class="vc-bottom">
+        <button class="vc-blob vc-reroll ink-stroke-sm" ${state.spores < state.rerollCost ? 'disabled' : ''} onclick="rerollShop()">
+          <span>Перетасовать</span>
+          <span class="cost">${SPORE_IMG}${state.rerollCost}</span>
+        </button>
+        <button class="vc-blob vc-next ink-stroke" onclick="showToast('Вниз, в коридор!');render();">
+          <span>В коридор ▸</span>
+          <small>волна ${state.nextWave}</small>
+        </button>
+      </div>
+    </div>
+    ${state.dossierOpen ? renderDossierHTML() : ''}
+    ${state.toast ? `<div class="vc-toast-wrap"><div class="vc-toast">${state.toast}</div></div>` : ''}
+  `;
+}
+
+// Slide-out Dossier Drawer
+function renderDossierHTML() {
+  const p = state.player;
+  const ownedHtml = Object.entries(p.owned_items).map(([id, cnt]) => {
+    const it = ITEMS.find(x => x.id === id);
+    if (!it) return '';
+    return `
+      <div class="dossier-item-chip" title="${it.name}">
+        <img src="${it.img}" alt="${it.name}" />
+        ${cnt > 1 ? `<span class="dossier-item-cnt">×${cnt}</span>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="dossier-backdrop" onclick="state.dossierOpen=false;render();">
+      <div class="dossier-card" onclick="event.stopPropagation();">
+        <div class="dossier-hdr">
+          <img src="./assets/sprites/hero_ricochet.png" alt="Герой" />
+          <div style="flex:1;">
+            <div class="ink-stroke-sm" style="font-size:19px;color:#fef3c7;">Рикошетчик</div>
+            <div style="font-size:12px;color:#86efac;">Волна ${state.waveCompleted} • Характеристики забега</div>
+          </div>
+          <button class="va-pop-close" style="width:32px;height:32px;font-size:18px;" onclick="state.dossierOpen=false;render();">×</button>
+        </div>
+        <div class="dossier-grid">
+          <div class="dossier-stat"><span>${SVG.hp} Макс. ХП</span><span>${Math.round(p.max_hp)}</span></div>
+          <div class="dossier-stat"><span>${SVG.armor} Броня</span><span>${p.armor}</span></div>
+          <div class="dossier-stat"><span>${SVG.dmg} Урон</span><span>${Math.round(p.dmg_mult*100)}%</span></div>
+          <div class="dossier-stat"><span>${SVG.spd} Темп атаки</span><span>${Math.round(p.atk_spd_mult*100)}%</span></div>
+          <div class="dossier-stat"><span>${SVG.crit} Шанс крита</span><span>${Math.round(p.crit_chance*100)}%</span></div>
+          <div class="dossier-stat"><span>${SVG.move} Скорость</span><span>${Math.round(p.speed_mult*100)}%</span></div>
+          <div class="dossier-stat"><span>${SVG.bounce} Доп. отскоки</span><span>+${p.bonus_bounces}</span></div>
+          <div class="dossier-stat"><span>${SVG.magnet} Магнит</span><span>${p.pickup_radius.toFixed(1)} м</span></div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">СОБРАННЫЕ ПРЕДМЕТЫ:</div>
+          <div class="dossier-items">${ownedHtml || '<span style="color:#64748b;font-size:12px;">Пока пусто</span>'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function handleSlotDrop(targetIdx) {
+  if (dragSlotIdx === null || dragSlotIdx === targetIdx) return;
+  const ws = state.player.weapons;
+  const a = ws[dragSlotIdx];
+  const b = ws[targetIdx];
+  if (a && b && a.id === b.id && a.level === b.level && a.level < 4) {
+    mergeEquipped(targetIdx);
+  }
+  dragSlotIdx = null;
+}
+
+function updateDeltaBarOnly() {
+  const el = document.getElementById('vaDeltaStrip');
+  if (!el) return;
+  const inspectedOffer = state.vaInspectedOffer !== null ? state.offers[state.vaInspectedOffer] : null;
+  const deltas = getStatDeltas(inspectedOffer);
+  el.className = `va-delta-strip ${deltas.length ? 'active' : ''}`;
+  el.innerHTML = deltas.length
+    ? deltas.map(d => `<span class="delta-pill"><span>${d.label}:</span><span class="${d.up?'up':'dn'}">${d.text}</span></span>`).join(' • ')
+    : `<span>Наведи или нажми на товар — покажу точное изменение статов</span>`;
+}
+
+// =========================================================================
+// NOTES SIDEBAR (CONTEXTUAL EXPLANATION FOR EACH VARIANT)
+// =========================================================================
+function renderNotesHTML() {
+  if (uiMode === 'old') {
+    return `
+      <div class="notes-panel">
+        <h3>Что не так в «БЫЛО»</h3>
+        <ul>
+          <li><strong>Generic AI slop:</strong> плоские тёмно-фиолетовые прямоугольники, дефолтный шрифт, системные эмодзи вместо арта.</li>
+          <li><strong>Стена текста:</strong> 4 карточки по 2–3 предложения = перегруз при чтении с телефона.</li>
+          <li><strong>Шумная шапка:</strong> 7 статов в одну строчку не помогают принять решение здесь и сейчас.</li>
+          <li><strong>Прыгающий интерфейс:</strong> выбор оружия с дубликатом вставляет 3-ю кнопку «СЛИТЬ» и сдвигает весь экран.</li>
+          <li><strong>Оторвано от мира:</strong> 80% чёрная шторка полностью прячет грибной коридор.</li>
+        </ul>
+        <div class="notes-hint">Переключись на <strong>Вариант А</strong> или <strong>Вариант Б</strong> (или жми «⇄ Сравнить рядом»), чтобы пощупать оба новых подхода.</div>
+      </div>
+    `;
+  }
+  if (uiMode === 'va') {
+    return `
+      <div class="notes-panel">
+        <h3>Вариант А: «Грибной Прилавок»</h3>
+        <ul>
+          <li><strong>В стиле реальных спрайтов:</strong> чистая толстая тушевая обводка, тёплое дерево, мох, без «грязного ржавого Rive-стиля».</li>
+          <li><strong>Часть мира:</strong> сверху виден сам коридор с героем на привале, валюта — светящаяся банка со спорами, Lock — физический гвоздь.</li>
+          <li><strong>Считывание за 0.5 сек:</strong> огромный арт + 1–2 иконки-чипа вместо абзацев текста.</li>
+          <li><strong>Ничего не прыгает:</strong> действия с оружием открываются контекстным поповером над слотом, а дубликаты можно <strong>перетащить мышкой друг на друга</strong> для слияния!</li>
+          <li><strong>Live Stat Delta:</strong> при наведении/тапе на товар полоска сверху показывает точное изменение статов (<em>до → после</em>).</li>
+        </ul>
+        <div class="notes-hint">Попробуй: <strong>перетащи Рикошет на Рикошет</strong> в поясе, нажми на <strong>Дробовик</strong>, закрепи карточку гвоздём и нажми <strong>«Перетрясти»</strong>!</div>
+      </div>
+    `;
+  }
+  return `
+    <div class="notes-panel">
+      <h3>Вариант Б: «Алтарь + Живой Инспектор»</h3>
+      <ul>
+        <li><strong>Ультра-чистые карточки:</strong> на карточке только арт, гемы тира, короткие чипы и ценник. Ни одного предложения текста.</li>
+        <li><strong>Фиксированная полоса Инспектора:</strong> одна стабильная зона с портретом Старьёвщика. Показывает дельту статов товара или кнопки ковки/слияния оружия — <strong>без всплывающих окон и прыжков</strong>.</li>
+        <li><strong>Высокий контраст:</strong> тёмный мшистый сланец подсвечивает яркие рисованные спрайты как самоцветы.</li>
+        <li><strong>Подсветка пар «Магазин ↔ Пояс»:</strong> Дробовик в магазине и твой Дробовик в слоте #3 подсвечены одновременно.</li>
+      </ul>
+      <div class="notes-hint">Попробуй кликнуть по любой карточке товара, а потом по слоту оружия — посмотри, как спокойно и предсказуемо работает единая полоса Инспектора.</div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// MAIN STAGE RENDER + AUTO-FIT SCALER
+// =========================================================================
+function render() {
+  const stage = document.getElementById('stage');
+  const activeNew = uiMode === 'old' ? 'va' : uiMode;
+
+  if (compareMode) {
+    stage.innerHTML = `
+      <div class="phone-column">
+        <div class="phone-label"><span class="tag-old">● БЫЛО</span> Текущий game_hud.gd</div>
+        <div class="phone-scaler"><div class="phone-bezel">${renderOldHTML()}</div></div>
+      </div>
+      <div class="phone-column">
+        <div class="phone-label"><span class="tag-new">● СТАЛО</span> ${activeNew === 'va' ? 'Вариант А — Грибной Прилавок' : 'Вариант Б — Алтарь + Инспектор'}</div>
+        <div class="phone-scaler"><div class="phone-bezel">${activeNew === 'va' ? renderVariantAHTML() : renderVariantBHTML()}</div></div>
+      </div>
+    `;
+  } else {
+    const labelHtml = uiMode === 'old'
+      ? `<span class="tag-old">● БЫЛО</span> Текущий экран магазина (game_hud.gd)`
+      : (uiMode === 'va'
+          ? `<span class="tag-new">● СТАЛО</span> Вариант А — Грибной Прилавок (Дерево + Поповер)`
+          : `<span class="tag-new">● СТАЛО</span> Вариант Б — Каменный Алтарь + Живой Инспектор`);
+    const bodyHtml = uiMode === 'old' ? renderOldHTML() : (uiMode === 'va' ? renderVariantAHTML() : renderVariantBHTML());
+    stage.innerHTML = `
+      <div class="phone-column">
+        <div class="phone-label">${labelHtml}</div>
+        <div class="phone-scaler"><div class="phone-bezel">${bodyHtml}</div></div>
+      </div>
+      ${renderNotesHTML()}
+    `;
+  }
+
+  // Update tab styles
+  document.querySelectorAll('#modeTabs .wb-tab').forEach(btn => {
+    const m = btn.dataset.mode;
+    btn.classList.remove('active', 'active-old');
+    if (m === uiMode) btn.classList.add(m === 'old' ? 'active-old' : 'active');
+  });
+  document.getElementById('btnCompare').classList.toggle('active', compareMode);
+
+  fitPhones();
+}
+
+function fitPhones() {
+  const stage = document.getElementById('stage');
+  const availH = stage.clientHeight - 54;
+  const availW = compareMode ? (stage.clientWidth - 76) / 2 : (stage.clientWidth - 60);
+  const scale = Math.min(availH / 960, availW / 540, 0.96);
+
+  document.querySelectorAll('.phone-scaler').forEach(scaler => {
+    scaler.style.width = `${Math.round(540 * scale)}px`;
+    scaler.style.height = `${Math.round(960 * scale)}px`;
+    const bezel = scaler.querySelector('.phone-bezel');
+    if (bezel) bezel.style.transform = `scale(${scale})`;
+  });
+}
+
+// Wire top workbench bar
+document.querySelectorAll('#modeTabs .wb-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    uiMode = btn.dataset.mode;
+    if (compareMode && uiMode === 'old') compareMode = false;
+    render();
+  });
+});
+
+document.getElementById('btnCompare').addEventListener('click', () => {
+  compareMode = !compareMode;
+  if (compareMode && uiMode === 'old') uiMode = 'va';
+  render();
+});
+
+document.getElementById('btnAddSpores').addEventListener('click', () => {
+  state.spores += 50;
+  triggerJarBounce();
+  showToast('+50 Спор для теста');
+  render();
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  state = makeInitialState();
+  showToast('Сценарий сброшен');
+  render();
+});
+
+window.addEventListener('resize', fitPhones);
+
+// Boot
+state = makeInitialState();
+render();
+</script>
+</body>
+</html>
