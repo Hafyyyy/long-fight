@@ -92,6 +92,7 @@ var last_shake_ms: int = 0
 var damage_flash: float = 0.0
 var banner_text: String = ""
 var banner_timer: float = 0.0
+var banner_priority: int = 0
 var boss_victory_timer: float = -1.0
 
 # Post-Wave Level-Up & Shop State
@@ -460,7 +461,7 @@ func start_wave(wave_index: int) -> void:
 			EventBus.wave_timer_updated.emit(0.0, 1.0, true)
 		enemy_system.spawn_boss()
 		if not sim_mode:
-			show_banner("ВОЛНА 10 — БОСС: КОРОЛЬ ГНИЛИ", 2.4)
+			show_banner("ВОЛНА 10 — БОСС: КОРОЛЬ ГНИЛИ", 2.4, 3)
 			AudioManager.play_boss_roar()
 			add_shake(0.38, 0.35)
 	else:
@@ -515,9 +516,15 @@ func emit_hud() -> void:
 	EventBus.hud_updated.emit(player, room)
 
 
-func show_banner(text: String, duration: float = 1.8) -> void:
+## priority: 0 = flavour (overdrive), 1 = event (golden mushroom), 2 = wave flow,
+## 3 = boss. A banner never replaces a more important one that is still up —
+## several systems used to shout at once and the player did not know where to look.
+func show_banner(text: String, duration: float = 1.8, priority: int = 2) -> void:
 	if sim_mode:
 		return
+	if banner_timer > 0.25 and priority < banner_priority:
+		return
+	banner_priority = priority
 	banner_text = text
 	banner_timer = duration
 	EventBus.banner_requested.emit(text, duration)
@@ -548,7 +555,7 @@ func add_overdrive(amount: float) -> void:
 		if not sim_mode:
 			fov_kick = maxf(fov_kick, 5.2)
 			AudioManager.play_overdrive()
-			show_banner("ОВЕРДРАЙВ! ТЕМП +45%", 1.5)
+			show_banner("ОВЕРДРАЙВ! ТЕМП +45%", 1.5, 0)
 			if player != null:
 				spawn_shockwave(player.x, 0.12, player.z, Color.html("#ff9e22"), 5.5, 0.30, false)
 

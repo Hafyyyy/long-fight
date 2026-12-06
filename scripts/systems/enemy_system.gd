@@ -5,6 +5,12 @@ const MAX_SPORES_ON_FLOOR: int = 36
 const MERGE_INTERVAL: float = 0.28
 const MERGE_RADIUS_SMALL: float = 1.30
 const MERGE_RADIUS_MED: float = 1.55
+## Shooters alive at once; extra shooter spawns become swarms (shooter bullets were
+## 64% of all damage taken: stacked shooters made late waves a bullet wall).
+const MAX_SHOOTERS: int = 4
+## Breach damage share by type. A charger that was dodged and ran past should not
+## also punish the player at full strength.
+const BREACH_MULT: Dictionary = {"swarm": 0.65, "tank": 0.65, "charger": 0.2, "shooter": 0.65}
 
 var ctx: Node = null
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -23,12 +29,20 @@ func spawn_enemy(
 	extra_hp_mult: float = 1.0,
 	force_elite: bool = false
 ) -> void:
+	if type_id == "shooter":
+		var alive: int = 0
+		for oe: CombatState.EnemyEntity in ctx.enemies:
+			if oe.id == "shooter" and oe.hp > 0.0:
+				alive += 1
+		if alive >= MAX_SHOOTERS:
+			type_id = "swarm"
 	var def: EnemyDef = GameData.get_enemy_def(type_id)
 	var room: CombatState.RoomState = ctx.room
 	var w: int = room.index
-	# Smooth 10-wave HP curve without a Wave 5 cliff
+	# Smooth 10-wave HP curve; the quadratic part is gentler so waves 6–9 stop
+	# outgrowing a normal build (was 0.045: wave 8 enemies had 5.2x base HP).
 	var wf: float = float(w - 1)
-	var wave_scale: float = 1.0 + wf * 0.28 + wf * wf * 0.045
+	var wave_scale: float = 1.0 + wf * 0.28 + wf * wf * 0.032
 	var progress_pct: float = 0.5 if room.is_boss else clampf(room.elapsed / maxf(1.0, room.duration), 0.0, 1.0)
 	var time_scale: float = 1.0 + progress_pct * 0.18
 
@@ -43,6 +57,10 @@ func spawn_enemy(
 	var lanes: PackedFloat32Array = ctx.arena.lanes
 	var x: float = lanes[rng.randi_range(0, lanes.size() - 1)] if is_nan(lane_x) else lane_x
 	var z: float = CorridorArena.SPAWN_Z + 1.0 if is_nan(z_pos) else z_pos
+	# jitter so a formation arrives as a ragged crowd, not a parade line
+	if type_id != "boss":
+		x += rng.randf_range(-0.35, 0.35)
+		z += rng.randf_range(-1.6, 0.4)
 
 	var mesh: Node3D = null
 	if not ctx.sim_mode:
@@ -106,7 +124,7 @@ func spawn_pinata_mushroom() -> void:
 	e.ai_state = "pinata"
 	e.pinata_dir = -start_side
 	ctx.enemies.append(e)
-	ctx.show_banner("ЗОЛОТОЙ ГРИБ! УСПЕЙ РАЗБИТЬ!", 1.7)
+	ctx.show_banner("ЗОЛОТОЙ ГРИБ! УСПЕЙ РАЗБИТЬ!", 1.7, 1)
 
 
 func spawn_corridor_formation() -> void:
@@ -212,21 +230,21 @@ func spawn_corridor_formation() -> void:
 					spawn_enemy("swarm", lx, sz)
 		8:
 			# Wave 8 (55s): Heavy wave — Tanks + Chargers + Shooters
+			# (was 3 tanks + 2 shooters / 3 chargers + tank: 46% of runs died here)
 			if roll < 0.42:
-				spawn_enemy("tank", lanes[0], sz)
-				spawn_enemy("tank", lanes[2], sz)
-				spawn_enemy("tank", lanes[4], sz)
-				spawn_enemy("shooter", lanes[1], sz - 2.3)
-				spawn_enemy("shooter", lanes[3], sz - 2.3)
+				spawn_enemy("tank", lanes[1], sz)
+				spawn_enemy("tank", lanes[3], sz)
+				spawn_enemy("swarm", lanes[2], sz - 1.0)
+				spawn_enemy("shooter", lanes[0], sz - 2.3)
+				spawn_enemy("shooter", lanes[4], sz - 2.3)
 			elif roll < 0.74:
 				var picks: Array[float] = _shuffled_lanes(lanes)
 				spawn_enemy("charger", picks[0], sz)
-				spawn_enemy("charger", picks[1], sz)
-				spawn_enemy("charger", picks[2], sz - 1.2)
-				spawn_enemy("tank", picks[3], sz - 1.8)
+				spawn_enemy("charger", picks[1], sz - 1.2)
+				spawn_enemy("tank", picks[2], sz - 1.8)
+				spawn_enemy("swarm", picks[3], sz - 0.8)
 			else:
-				spawn_enemy("tank", lanes[1], sz)
-				spawn_enemy("tank", lanes[3], sz)
+				spawn_enemy("tank", lanes[2], sz)
 				for lx: float in lanes:
 					spawn_enemy("swarm", lx, sz - 1.8)
 		_:
@@ -239,16 +257,14 @@ func spawn_corridor_formation() -> void:
 				spawn_enemy("tank", lanes[2], sz - 1.4)
 			elif roll < 0.68:
 				spawn_enemy("tank", lanes[1], sz)
-				spawn_enemy("tank", lanes[2], sz)
 				spawn_enemy("tank", lanes[3], sz)
 				spawn_enemy("charger", lanes[0], sz - 1.6)
 				spawn_enemy("charger", lanes[4], sz - 1.6)
 			else:
 				var picks: Array[float] = _shuffled_lanes(lanes)
 				spawn_enemy("charger", picks[0], sz)
-				spawn_enemy("charger", picks[1], sz)
+				spawn_enemy("swarm", picks[1], sz)
 				spawn_enemy("shooter", lanes[0], sz - 2.2)
-				spawn_enemy("shooter", lanes[2], sz - 2.2)
 				spawn_enemy("shooter", lanes[4], sz - 2.2)
 
 
@@ -270,7 +286,7 @@ func spawn_boss() -> void:
 		mesh.position = Vector3(0.0, 0.0, CorridorArena.SPAWN_Z - 1.0)
 		ctx.dynamic_root.add_child(mesh)
 
-	var boss_hp: float = roundf(def.hp + float(ctx.player.level) * 320.0)
+	var boss_hp: float = roundf(def.hp + float(ctx.player.level) * 380.0)
 	var e: CombatState.EnemyEntity = CombatState.EnemyEntity.new()
 	e.id = "boss"
 	e.display_name = def.display_name
@@ -551,6 +567,8 @@ func update_spawner(dt: float) -> void:
 			var base_cadence: float = 2.38 - float(room.index - 1) * 0.16 - pct * 0.30
 			if room.index == 7: # Horde wave spawns fast & furious!
 				base_cadence *= 0.70
+			elif room.index >= 8: # heavy formations need a beat to be cleared
+				base_cadence *= 1.12
 			room.wave_timer = maxf(0.80, base_cadence)
 	else:
 		# Strict Brotato-style wave timer end: immediately clear wave & trigger vacuum!
@@ -660,7 +678,14 @@ func update_enemies(dt: float) -> void:
 		if is_stunned:
 			e.stun_timer = maxf(0.0, e.stun_timer - dt)
 
-		var entry_boost: float = 2.35 if (not e.is_boss and e.z < -15.2) else 1.0
+		# Enter fast, cross the empty upper half briskly, then normal pace near the hero:
+		# the fight happens in the middle of the screen instead of at the top edge.
+		var entry_boost: float = 1.0
+		if not e.is_boss and not e.is_pinata:
+			if e.z < -15.2:
+				entry_boost = 2.35
+			elif e.z < -8.0 and e.id != "shooter":
+				entry_boost = 1.3
 		var move_mult: float = 0.0 if is_stunned else (e.slow_factor * ctx.room.enemy_speed_mult * entry_boost)
 		e.hop_phase += dt * (11.0 if e.id == "swarm" else 6.5) * move_mult
 
@@ -708,14 +733,18 @@ func update_enemies(dt: float) -> void:
 			e.z += advance * move_mult * dt
 			e.ai_timer -= dt * (0.0 if is_stunned else e.slow_factor)
 			if e.ai_timer <= 0.0 and e.z > -15.8:
-				e.ai_timer = maxf(1.35, 2.25 - float(ctx.room.index) * 0.10)
+				e.ai_timer = maxf(1.9, 2.7 - float(ctx.room.index) * 0.08)
 				var ang: float = atan2(player.z - e.z, player.x - e.x)
-				var bspd: float = 7.4 + float(ctx.room.index) * 0.18
-				spawn_enemy_bullet(e.x, e.z + 0.5, cos(ang) * bspd, sin(ang) * bspd, e.damage, Color.html("#ff1e63"), 0, "shooter_bullet")
+				var bspd: float = 6.6 + float(ctx.room.index) * 0.14
+				spawn_enemy_bullet(e.x, e.z + 0.5, cos(ang) * bspd, sin(ang) * bspd, e.damage * 0.75, Color.html("#ff1e63"), 0, "shooter_bullet")
 		else:
 			e.z += e.speed * move_mult * dt
-			if e.id == "swarm" and e.z > 0.0:
-				e.x += clampf(player.x - e.x, -1.2, 1.2) * dt * move_mult
+			# swarms steer toward the hero from mid-screen, tanks lean in late:
+			# staying in one spot is no longer safe
+			if e.id == "swarm" and e.z > -11.0:
+				e.x += clampf(player.x - e.x, -1.5, 1.5) * dt * move_mult
+			elif e.id == "tank" and e.z > -6.0:
+				e.x += clampf(player.x - e.x, -0.6, 0.6) * dt * move_mult
 
 		e.x = clampf(e.x, -wx + e.radius, wx - e.radius)
 
@@ -752,7 +781,7 @@ func update_enemies(dt: float) -> void:
 			var hit_src: String = e.id + ("_charge" if e.ai_state == "charge" else "_contact")
 			ctx.hurt_player(roundi(e.damage), hit_src)
 		elif not e.is_boss and e.z > CorridorArena.BREACH_Z:
-			ctx.hurt_player(maxi(6, roundi(e.damage * 0.65)), e.id + "_breach")
+			ctx.hurt_player(maxi(4, roundi(e.damage * float(BREACH_MULT.get(e.id, 0.65)))), e.id + "_breach")
 			_cleanup_enemy_meshes(e)
 			ctx.enemies.remove_at(i)
 
@@ -779,7 +808,7 @@ func _update_boss(e: CombatState.EnemyEntity, dt: float) -> void:
 		if not ctx.sim_mode:
 			AudioManager.play_boss_roar()
 			ctx.add_shake(0.45, 0.40)
-			ctx.show_banner("ДЖАГГЕРНАУТ В ЯРОСТИ! ФАЗА 2!", 2.0)
+			ctx.show_banner("КОРОЛЬ ГНИЛИ В ЯРОСТИ! ФАЗА 2!", 2.0, 3)
 
 			var s_ring: MeshInstance3D = ctx.factory.make_floor_ring(2.05, Color.html("#38bdf8"), 0.80)
 			s_ring.position = Vector3(e.x, 0.25, e.z)
@@ -816,7 +845,7 @@ func _update_boss(e: CombatState.EnemyEntity, dt: float) -> void:
 					var ang: float = aim + (float(k) / float(count - 1) - 0.5) * 1.18
 					var spd: float = 9.6 if e.phase2 else 8.0
 					var bounce_cnt: int = 2 if (k <= 1 or k >= count - 2) else 0
-					spawn_enemy_bullet(e.x, e.z + 1.0, cos(ang) * spd, sin(ang) * spd, 18.0, Color.html("#ff1e63"), bounce_cnt, "boss_bullet")
+					spawn_enemy_bullet(e.x, e.z + 1.0, cos(ang) * spd, sin(ang) * spd, 22.0, Color.html("#ff1e63"), bounce_cnt, "boss_bullet")
 				if not ctx.sim_mode:
 					AudioManager.play_shoot("shotgun")
 				e.ai_timer = 1.40 if e.phase2 else 1.60
@@ -871,7 +900,7 @@ func _update_boss(e: CombatState.EnemyEntity, dt: float) -> void:
 			var ring_cnt: int = 10 if e.phase2 else 8
 			for k: int in range(ring_cnt):
 				var ang: float = (TAU * float(k)) / float(ring_cnt)
-				spawn_enemy_bullet(e.x, e.z, cos(ang) * 7.4, sin(ang) * 7.4, 16.0, Color.html("#ff1e63"), 0, "boss_ring")
+				spawn_enemy_bullet(e.x, e.z, cos(ang) * 7.4, sin(ang) * 7.4, 20.0, Color.html("#ff1e63"), 0, "boss_ring")
 			e.ai_state = "recover"
 			e.ai_timer = 0.90 if e.phase2 else 1.05
 	elif e.ai_state == "recover":

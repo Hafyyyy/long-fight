@@ -136,8 +136,8 @@ func _init_characters() -> void:
 			"weapon": "ricochet",
 			"tags": ["bounce", "projectile", "attack_speed"],
 			"pros": "+1 отскок всем снарядам, +15% скорость снарядов",
-			"cons": "-15 макс. ХП",
-			"mods": {"bonus_bounces": 1, "proj_speed_mult": 0.15, "max_hp": -15.0},
+			"cons": "-8 макс. ХП",
+			"mods": {"bonus_bounces": 1, "proj_speed_mult": 0.15, "max_hp": -8.0},
 		},
 		{
 			"id": "bruiser",
@@ -148,9 +148,9 @@ func _init_characters() -> void:
 			"color": "#fb923c",
 			"weapon": "shotgun",
 			"tags": ["tank", "knockback", "damage", "aoe"],
-			"pros": "+30 макс. ХП, +3 брони, +25% отбрасывание",
+			"pros": "+22 макс. ХП, +2 брони, +25% отбрасывание",
 			"cons": "-15% скорость движения",
-			"mods": {"max_hp": 30.0, "armor": 3.0, "knockback_mult": 0.25, "speed_mult": -0.15},
+			"mods": {"max_hp": 22.0, "armor": 2.0, "knockback_mult": 0.25, "speed_mult": -0.15},
 		},
 		{
 			"id": "nimble",
@@ -162,8 +162,8 @@ func _init_characters() -> void:
 			"weapon": "frost",
 			"tags": ["crit", "pierce", "speed", "attack_speed"],
 			"pros": "+20% скорость, +12% шанс крита, +15% темп атаки",
-			"cons": "-15% базовый урон",
-			"mods": {"speed_mult": 0.20, "crit_chance": 0.12, "atk_spd_mult": 0.15, "dmg_mult": -0.15},
+			"cons": "-6% базовый урон",
+			"mods": {"speed_mult": 0.20, "crit_chance": 0.12, "atk_spd_mult": 0.15, "dmg_mult": -0.06},
 		},
 		{
 			"id": "prospector",
@@ -175,8 +175,8 @@ func _init_characters() -> void:
 			"weapon": "lightning",
 			"tags": ["economy", "pickup", "luck", "crit"],
 			"pros": "+60% радиус магнита, +20% Спор, -20% цена реролла",
-			"cons": "-15% урона, -10 макс. ХП",
-			"mods": {"pickup_radius_mult": 0.60, "harvest_mult": 0.20, "reroll_discount": 0.20, "dmg_mult": -0.15, "max_hp": -10.0},
+			"cons": "-8% урона, -10 макс. ХП",
+			"mods": {"pickup_radius_mult": 0.60, "harvest_mult": 0.20, "reroll_discount": 0.20, "dmg_mult": -0.08, "max_hp": -10.0},
 		},
 	]
 	for cfg: Dictionary in raw:
@@ -348,8 +348,8 @@ func _init_weapons() -> void:
 		"tags": ["aoe", "damage", "bounce"],
 		"base_price": 28,
 		"max_level": 4,
-		"cooldown": 1.42,
-		"damage": 22.0,
+		"cooldown": 1.32,
+		"damage": 26.0,
 		"speed": 360.0,
 		"radius": 6.4,
 		"bounces": 1,
@@ -360,7 +360,7 @@ func _init_weapons() -> void:
 		"life": 1.5,
 		"explode_on_hit": true,
 		"explode_on_end": true,
-		"explode_radius": 52.0,
+		"explode_radius": 56.0,
 	})
 
 
@@ -556,7 +556,7 @@ func _init_enemies() -> void:
 		},
 		{
 			"id": "boss", "name": "КОРОЛЬ ГНИЛИ", "sprite": "res://assets/sprites/enemy_boss.png",
-			"radius_3d": 1.45, "speed_3d": 2.40, "hp": 5400.0, "damage": 26.0, "knock_resist": 0.94,
+			"radius_3d": 1.45, "speed_3d": 2.40, "hp": 9000.0, "damage": 32.0, "knock_resist": 0.94,
 			"xp": 40, "gold": 40, "color": "#be123c", "glow": "#e11d48",
 			"w": 3.95, "h": 4.20, "shadow": 1.85, "tilt": -0.22,
 		},
