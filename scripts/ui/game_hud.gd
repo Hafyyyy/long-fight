@@ -65,22 +65,10 @@ var _lvl_sub: Label = null
 var _lvl_list: VBoxContainer = null
 var _btn_lvl_reroll: Button = null
 
-# Shop modal (vertical mobile portrait layout)
-var _screen_shop: Control = null
-var _shop_title: Label = null
-var _shop_spores_lbl: Label = null
-var _shop_stats_lbl: Label = null
-var _shop_offers_grid: GridContainer = null
-var _shop_weapons_row: HBoxContainer = null
-var _shop_weapon_actions: HBoxContainer = null
-var _btn_shop_merge_w: Button = null
-var _btn_shop_upgrade_w: Button = null
-var _btn_shop_sell_w: Button = null
-var _btn_shop_reroll: Button = null
-var _btn_shop_next: Button = null
-var _selected_weapon_slot: int = 0
-var _last_shop_player: CombatState.PlayerState = null
-var _last_shop_wave: int = 1
+# Shop screen («Список» layout — see scripts/ui/shop_screen.gd)
+var _screen_shop: ShopScreen = null
+var _safe_top: float = 14.0
+var _safe_bottom: float = 16.0
 
 # Pause & End modals
 var _screen_pause: Control = null
@@ -314,242 +302,7 @@ func _on_shop_updated(wave_completed: int, next_wave: int, player_state: Variant
 	var p: CombatState.PlayerState = player_state as CombatState.PlayerState
 	if p == null:
 		return
-	_last_shop_player = p
-	_last_shop_wave = wave_completed
-
-	_shop_title.text = "МАГАЗИН — ВОЛНА %d ПРОЙДЕНА" % wave_completed
-	_shop_spores_lbl.text = "🍄 %d" % p.spores
-	_shop_stats_lbl.text = "❤️%d  🛡️%d  ⚔️%d%%  ⚡%d%%  🎯%d%%  🔵+%d  🧲%.1f" % [
-		roundi(p.max_hp), roundi(p.armor), roundi(p.dmg_mult * 100.0),
-		roundi(p.atk_spd_mult * 100.0), roundi(p.crit_chance * 100.0),
-		p.bonus_bounces, p.pickup_radius
-	]
-
-	# Rebuild 2x2 offer grid
-	for ch: Node in _shop_offers_grid.get_children():
-		ch.queue_free()
-
-	for i: int in range(offers.size()):
-		var o: Dictionary = offers[i] as Dictionary
-		_shop_offers_grid.add_child(_build_shop_offer_card(o, i))
-
-	# Rebuild equipped weapons row (4 slots)
-	_selected_weapon_slot = clampi(_selected_weapon_slot, 0, maxi(0, p.weapons.size() - 1))
-	_rebuild_shop_weapons_bar(p, wave_completed)
-
-	_btn_shop_reroll.text = "🎲 Реролл (%d 🍄)" % reroll_cost
-	_btn_shop_reroll.disabled = not can_reroll
-	_btn_shop_next.text = "💀 К БОССУ (ВОЛНА 10) →" if next_wave >= GameData.TOTAL_WAVES else "ВОЛНА %d →" % next_wave
-	_screen_shop.visible = true
-
-
-func _build_shop_offer_card(o: Dictionary, idx: int) -> Control:
-	var tier: int = int(o.get("tier", 1))
-	var sold: bool = bool(o.get("sold", false))
-	var locked: bool = bool(o.get("locked", false))
-	var can_buy: bool = bool(o.get("can_buy", false))
-	var can_merge: bool = bool(o.get("can_merge", false))
-	var slots_full: bool = bool(o.get("slots_full", false))
-	var is_weapon: bool = String(o.get("kind", "")) == "weapon"
-	var border: Color = Color(0.35, 0.35, 0.38, 0.45) if sold else (Color.html("#facc15") if locked else GameData.get_tier_color(tier))
-	var bg: Color = Color(0.07, 0.06, 0.08, 0.65) if sold else (Color(0.13, 0.09, 0.11, 0.97) if is_weapon else Color(0.09, 0.11, 0.12, 0.97))
-
-	var panel: PanelContainer = PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size = Vector2(218, 206)
-	panel.add_theme_stylebox_override("panel", _make_box(bg, border, 12, 2))
-
-	var pad: MarginContainer = MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 9)
-	pad.add_theme_constant_override("margin_right", 9)
-	pad.add_theme_constant_override("margin_top", 8)
-	pad.add_theme_constant_override("margin_bottom", 8)
-	panel.add_child(pad)
-
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 6)
-	pad.add_child(vbox)
-
-	# Visual Header: Framed 50x50 Sprite Icon + Name + Kind Badge + Lock button
-	var top: HBoxContainer = HBoxContainer.new()
-	top.add_theme_constant_override("separation", 7)
-	vbox.add_child(top)
-
-	var icon_frame: PanelContainer = PanelContainer.new()
-	icon_frame.custom_minimum_size = Vector2(50, 50)
-	icon_frame.add_theme_stylebox_override("panel", _make_box(Color(0.16, 0.21, 0.12, 0.78), border, 9, 2))
-	top.add_child(icon_frame)
-
-	var icon_tr: TextureRect = TextureRect.new()
-	icon_tr.texture = _get_icon_tex(String(o.get("icon_path", "")))
-	icon_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_tr.modulate = Color(0.45, 0.45, 0.45, 0.65) if sold else Color.WHITE
-	icon_frame.add_child(icon_tr)
-
-	var title_col: VBoxContainer = VBoxContainer.new()
-	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title_col.add_theme_constant_override("separation", 2)
-	top.add_child(title_col)
-
-	var name_l: Label = Label.new()
-	name_l.text = String(o.get("name", ""))
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_l.add_theme_font_size_override("font_size", 12)
-	name_l.add_theme_color_override("font_color", Color(0.55, 0.55, 0.60) if sold else Color.WHITE)
-	title_col.add_child(name_l)
-
-	var kind_l: Label = Label.new()
-	kind_l.text = ("ОРУЖИЕ • Т%s" % GameData.get_tier_name(tier)) if is_weapon else "ПРЕДМЕТ"
-	kind_l.add_theme_font_size_override("font_size", 9)
-	kind_l.add_theme_color_override("font_color", Color.html("#fbbf24") if is_weapon else Color.html("#7dd3fc"))
-	title_col.add_child(kind_l)
-
-	var btn_lock: Button = Button.new()
-	btn_lock.text = "🔒" if locked else "🔓"
-	btn_lock.custom_minimum_size = Vector2(28, 28)
-	btn_lock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	btn_lock.disabled = sold
-	btn_lock.add_theme_font_size_override("font_size", 12)
-	btn_lock.add_theme_stylebox_override("normal", _make_box(Color(0.22, 0.17, 0.07, 0.95) if locked else Color(0.10, 0.08, 0.12, 0.8), border, 6, 1))
-	btn_lock.pressed.connect(func() -> void: shop_lock_pressed.emit(idx))
-	top.add_child(btn_lock)
-
-	# Pros & Cons body
-	var pros_l: Label = Label.new()
-	pros_l.text = String(o.get("pros", ""))
-	pros_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pros_l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pros_l.add_theme_font_size_override("font_size", 11)
-	pros_l.add_theme_color_override("font_color", Color(0.5, 0.5, 0.52) if sold else Color.html("#86efac"))
-	vbox.add_child(pros_l)
-
-	var cons_txt: String = String(o.get("cons", ""))
-	if not cons_txt.is_empty():
-		var cons_l: Label = Label.new()
-		cons_l.text = cons_txt
-		cons_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cons_l.add_theme_font_size_override("font_size", 11)
-		cons_l.add_theme_color_override("font_color", Color.html("#fca5a5"))
-		vbox.add_child(cons_l)
-
-	# Buy button
-	var btn_buy: Button = Button.new()
-	btn_buy.custom_minimum_size = Vector2(0, 34)
-	btn_buy.add_theme_font_size_override("font_size", 12)
-	var price: int = int(o.get("price", 0))
-	if sold:
-		btn_buy.text = "КУПЛЕНО"
-		btn_buy.disabled = true
-	elif slots_full:
-		btn_buy.text = "СЛОТЫ ЗАНЯТЫ"
-		btn_buy.disabled = true
-	elif can_merge:
-		btn_buy.text = "⬆ СЛИТЬ (%d 🍄)" % price
-		btn_buy.disabled = not can_buy
-	else:
-		btn_buy.text = "КУПИТЬ (%d 🍄)" % price
-		btn_buy.disabled = not can_buy
-
-	var buy_bg: Color = Color.html("#2563eb") if can_merge else Color.html("#2f7d47")
-	if btn_buy.disabled:
-		buy_bg = Color(0.16, 0.14, 0.18, 0.85)
-	btn_buy.add_theme_stylebox_override("normal", _make_box(buy_bg, border if can_buy else Color(1, 1, 1, 0.15), 8, 1))
-	btn_buy.add_theme_stylebox_override("hover", _make_box(buy_bg.lightened(0.12), Color.WHITE, 8, 1))
-	btn_buy.add_theme_stylebox_override("disabled", _make_box(Color(0.14, 0.12, 0.16, 0.8), Color(1, 1, 1, 0.12), 8, 1))
-	btn_buy.pressed.connect(func() -> void: shop_buy_pressed.emit(idx))
-	vbox.add_child(btn_buy)
-	return panel
-
-
-func _has_same_tier_partner(p: CombatState.PlayerState, slot_idx: int) -> bool:
-	if slot_idx < 0 or slot_idx >= p.weapons.size():
-		return false
-	var cur: CombatState.WeaponSlot = p.weapons[slot_idx]
-	if cur.level >= 4:
-		return false
-	for j: int in range(p.weapons.size()):
-		if j != slot_idx and p.weapons[j].id == cur.id and p.weapons[j].level == cur.level:
-			return true
-	return false
-
-
-func _rebuild_shop_weapons_bar(p: CombatState.PlayerState, wave_completed: int) -> void:
-	for ch: Node in _shop_weapons_row.get_children():
-		ch.queue_free()
-
-	for i: int in range(p.max_weapons):
-		var btn: Button = Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 58)
-		if i < p.weapons.size():
-			var slot: CombatState.WeaponSlot = p.weapons[i]
-			var wdef: WeaponDef = GameData.get_weapon_def(slot.id)
-			var t_col: Color = GameData.get_tier_color(slot.level)
-			var is_sel: bool = i == _selected_weapon_slot
-			var can_m: bool = _has_same_tier_partner(p, i)
-			btn.add_theme_stylebox_override(
-				"normal",
-				_make_box(Color(0.20, 0.14, 0.22, 0.98) if is_sel else Color(0.11, 0.09, 0.13, 0.94), Color.WHITE if is_sel else (Color.html("#38bdf8") if can_m else t_col), 9, 2 if is_sel or can_m else 1)
-			)
-			var vb: VBoxContainer = VBoxContainer.new()
-			vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-			vb.alignment = BoxContainer.ALIGNMENT_CENTER
-			vb.add_theme_constant_override("separation", 1)
-			vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			btn.add_child(vb)
-
-			var tr: TextureRect = TextureRect.new()
-			tr.texture = _get_icon_tex(wdef.icon_path if wdef != null else "")
-			tr.custom_minimum_size = Vector2(36, 32)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			vb.add_child(tr)
-
-			var tl: Label = Label.new()
-			tl.text = "Т%s%s" % [GameData.get_tier_name(slot.level), " 🔀" if can_m else ""]
-			tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			tl.add_theme_font_size_override("font_size", 10)
-			tl.add_theme_color_override("font_color", t_col)
-			tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			vb.add_child(tl)
-
-			var captured: int = i
-			btn.pressed.connect(func() -> void:
-				_selected_weapon_slot = captured
-				_rebuild_shop_weapons_bar(_last_shop_player, _last_shop_wave)
-			)
-		else:
-			btn.text = "Пусто"
-			btn.disabled = true
-			btn.add_theme_font_size_override("font_size", 11)
-			btn.add_theme_color_override("font_color", Color(0.45, 0.45, 0.50))
-			btn.add_theme_stylebox_override("disabled", _make_box(Color(0.07, 0.05, 0.08, 0.65), Color(1, 1, 1, 0.12), 9, 1))
-		_shop_weapons_row.add_child(btn)
-
-	# Selected weapon actions: FREE merge (if duplicate equipped), direct upgrade, or sell
-	if _selected_weapon_slot < p.weapons.size():
-		var sel: CombatState.WeaponSlot = p.weapons[_selected_weapon_slot]
-		var wdef: WeaponDef = GameData.get_weapon_def(sel.id)
-		if wdef != null:
-			var can_merge_pair: bool = _has_same_tier_partner(p, _selected_weapon_slot)
-			_btn_shop_merge_w.visible = can_merge_pair
-			if can_merge_pair:
-				_btn_shop_merge_w.text = "🔀 СЛИТЬ 2× → Т%s (БЕСПЛАТНО!)" % GameData.get_tier_name(sel.level + 1)
-
-			if sel.level >= 4:
-				_btn_shop_upgrade_w.text = "%s МАКС (ТИР IV)" % wdef.display_name
-				_btn_shop_upgrade_w.disabled = true
-			else:
-				var upg_cost: int = GameData.get_weapon_direct_upgrade_price(wdef, sel.level, wave_completed)
-				_btn_shop_upgrade_w.text = "⬆ Апгрейд → Т%s (%d 🍄)" % [GameData.get_tier_name(sel.level + 1), upg_cost]
-				_btn_shop_upgrade_w.disabled = p.spores < upg_cost
-
-			var sell_val: int = GameData.get_weapon_sell_price(wdef, sel.level, wave_completed)
-			_btn_shop_sell_w.text = "💰 Продать (+%d)" % sell_val
-			_btn_shop_sell_w.disabled = p.weapons.size() <= 1
+	_screen_shop.update_shop(wave_completed, next_wave, p, offers, reroll_cost, can_reroll)
 
 
 func _on_pause_changed(is_paused: bool) -> void:
@@ -610,6 +363,8 @@ func _build_ui() -> void:
 		safe_top = maxf(safe_top, float(safe_rect.position.y) * scale_y)
 		safe_bottom = maxf(safe_bottom, float(win_size.y - (safe_rect.position.y + safe_rect.size.y)) * scale_y)
 
+	_safe_top = safe_top
+	_safe_bottom = safe_bottom
 	_build_top_hud(safe_top)
 	_build_boss_bar(safe_top)
 	_build_bottom_hud(safe_bottom)
@@ -887,77 +642,17 @@ func _build_level_up_modal() -> void:
 
 
 func _build_shop_modal() -> void:
-	_screen_shop = _make_overlay()
-	var card: VBoxContainer = _make_modal_card(_screen_shop, 500.0)
-	card.add_theme_constant_override("separation", 9)
-
-	# Shop header + spore balance
-	var hdr: HBoxContainer = HBoxContainer.new()
-	card.add_child(hdr)
-
-	_shop_title = _make_left_label("МАГАЗИН", 15, Color.WHITE)
-	_shop_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hdr.add_child(_shop_title)
-
-	_shop_spores_lbl = _make_pill(hdr, "🍄 0", Color.html("#f6e29f"), Color(0.96, 0.88, 0.62, 0.55))
-
-	_shop_stats_lbl = _make_centered_label("", 11, Color.html("#cbd5e1"))
-	card.add_child(_shop_stats_lbl)
-
-	# 2x2 Grid of 4 Shop Offers
-	_shop_offers_grid = GridContainer.new()
-	_shop_offers_grid.columns = 2
-	_shop_offers_grid.add_theme_constant_override("h_separation", 8)
-	_shop_offers_grid.add_theme_constant_override("v_separation", 8)
-	card.add_child(_shop_offers_grid)
-
-	# Equipped weapons bar (4 slots)
-	card.add_child(_make_left_label("ТВОЁ ОРУЖИЕ (нажми для слияния 2×, апгрейда или продажи):", 11, Color(0.78, 0.76, 0.82)))
-	_shop_weapons_row = HBoxContainer.new()
-	_shop_weapons_row.add_theme_constant_override("separation", 6)
-	card.add_child(_shop_weapons_row)
-
-	_btn_shop_merge_w = Button.new()
-	_btn_shop_merge_w.text = "🔀 СЛИТЬ 2× → ТII (БЕСПЛАТНО!)"
-	_btn_shop_merge_w.custom_minimum_size = Vector2(0, 38)
-	_btn_shop_merge_w.visible = false
-	_btn_shop_merge_w.add_theme_font_size_override("font_size", 13)
-	_btn_shop_merge_w.add_theme_color_override("font_color", Color.WHITE)
-	_btn_shop_merge_w.add_theme_stylebox_override("normal", _make_box(Color.html("#2563eb"), Color.html("#7dd3fc"), 10, 2))
-	_btn_shop_merge_w.add_theme_stylebox_override("hover", _make_box(Color.html("#3b82f6"), Color.WHITE, 10, 2))
-	_btn_shop_merge_w.pressed.connect(func() -> void: shop_merge_weapon_pressed.emit(_selected_weapon_slot))
-	card.add_child(_btn_shop_merge_w)
-
-	_shop_weapon_actions = HBoxContainer.new()
-	_shop_weapon_actions.add_theme_constant_override("separation", 8)
-	card.add_child(_shop_weapon_actions)
-
-	_btn_shop_upgrade_w = _make_secondary_btn("⬆ Улучшить")
-	_btn_shop_upgrade_w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn_shop_upgrade_w.custom_minimum_size = Vector2(0, 38)
-	_btn_shop_upgrade_w.pressed.connect(func() -> void: shop_upgrade_weapon_pressed.emit(_selected_weapon_slot))
-	_shop_weapon_actions.add_child(_btn_shop_upgrade_w)
-
-	_btn_shop_sell_w = _make_secondary_btn("💰 Продать")
-	_btn_shop_sell_w.custom_minimum_size = Vector2(125, 38)
-	_btn_shop_sell_w.pressed.connect(func() -> void: shop_sell_weapon_pressed.emit(_selected_weapon_slot))
-	_shop_weapon_actions.add_child(_btn_shop_sell_w)
-
-	# Bottom Row: Reroll + Next Wave
-	var bot: HBoxContainer = HBoxContainer.new()
-	bot.add_theme_constant_override("separation", 8)
-	card.add_child(bot)
-
-	_btn_shop_reroll = _make_secondary_btn("🎲 Реролл")
-	_btn_shop_reroll.custom_minimum_size = Vector2(165, 48)
-	_btn_shop_reroll.pressed.connect(func() -> void: shop_reroll_pressed.emit())
-	bot.add_child(_btn_shop_reroll)
-
-	_btn_shop_next = _make_primary_btn("ВОЛНА 2 →")
-	_btn_shop_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn_shop_next.custom_minimum_size = Vector2(0, 48)
-	_btn_shop_next.pressed.connect(func() -> void: shop_next_wave_pressed.emit())
-	bot.add_child(_btn_shop_next)
+	_screen_shop = ShopScreen.new()
+	_screen_shop.visible = false
+	_root.add_child(_screen_shop)
+	_screen_shop.build(_safe_top, _safe_bottom)
+	_screen_shop.buy_pressed.connect(func(i: int) -> void: shop_buy_pressed.emit(i))
+	_screen_shop.lock_pressed.connect(func(i: int) -> void: shop_lock_pressed.emit(i))
+	_screen_shop.reroll_pressed.connect(func() -> void: shop_reroll_pressed.emit())
+	_screen_shop.upgrade_pressed.connect(func(i: int) -> void: shop_upgrade_weapon_pressed.emit(i))
+	_screen_shop.merge_pressed.connect(func(i: int) -> void: shop_merge_weapon_pressed.emit(i))
+	_screen_shop.sell_pressed.connect(func(i: int) -> void: shop_sell_weapon_pressed.emit(i))
+	_screen_shop.next_pressed.connect(func() -> void: shop_next_wave_pressed.emit())
 
 
 func _build_pause_modal() -> void:

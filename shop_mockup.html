@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Shantell+Sans:wght@500;700;800&family=Underdog&family=Yanone+Kaffeesatz:wght@500;700&family=PT+Sans+Narrow:wght@400;700&display=swap" rel="stylesheet" />
 <title>Corridor Pit — Магазин: Было / Стало (UX & UI Макеты)</title>
 <style>
 @font-face {
@@ -1938,6 +1940,488 @@ html, body {
 .vc-root ~ .dossier-backdrop .dossier-stat { background: rgba(17,17,17,0.06); border: 2px solid #111; }
 .vc-root ~ .dossier-backdrop .dossier-item-chip { background: #c2cab8; }
 .vc-root ~ .dossier-backdrop .dossier-item-chip img { filter: grayscale(1) contrast(1.6); mix-blend-mode: multiply; }
+
+/* =========================================================
+   VARIANT D: "ОДНА ЛИНИЯ, ОДИН СВЕТ" — one fixed theme
+   Calm deep-teal cave, cream paper, black ink, two accents:
+   gold = currency, lime = go. Sprites keep their own colours.
+   Layouts: .l1 fan / .l2 counter / .l3 showcase
+   Fonts:   .f1 / .f2 / .f3 (display + body pairs)
+   ========================================================= */
+.vd-root {
+  position: absolute; inset: 0; overflow: hidden;
+  --ink: #15110e;
+  --bg0: #10201f; --bg1: #183130; --bg2: #24504b;
+  --paper: #f8f1dd; --paper2: #e9dcb8;
+  --gold: #ffcf3a; --go: #a8e05f; --blood: #b3261e; --blood-l: #ff9a8a;
+  --fd: 'Yanone Kaffeesatz', sans-serif; --fdw: 700; --fd-scale: 1;
+  --fb: 'PT Sans Narrow', sans-serif;
+  font-family: var(--fb); color: var(--ink); background: var(--bg0);
+}
+/* f1: Amatic SC (the hand-lettered one) thickened with a stroke + readable hand-drawn body */
+.vd-root.f1 { --fd: 'Amatic SC', cursive; --fdw: 700; --fd-scale: 1.32; --fb: 'Shantell Sans', sans-serif; }
+.vd-root.f1 :is(.vd-title .t, .vd-spores b, .vd-card-name, .vd-cost, .vd-plate-title, .vd-act, .vd-reroll, .vd-next, .vd-toast, .vd-sheet h4, .vd-show-name) { -webkit-text-stroke: .9px currentColor; letter-spacing: .6px; }
+.vd-root.f1 :is(.vd-reroll small, .vd-next small) { -webkit-text-stroke: 0; letter-spacing: 0; }
+.vd-root.f1 .vd-card-rule, .vd-root.f1 .vd-plate-txt { font-size: 13px; }
+/* f2: Shantell Sans everywhere — hand-drawn but built for reading */
+.vd-root.f2 { --fd: 'Shantell Sans', sans-serif; --fdw: 800; --fd-scale: .78; --fb: 'Shantell Sans', sans-serif; }
+.vd-root.f2 .vd-card-rule, .vd-root.f2 .vd-plate-txt { font-size: 13px; }
+/* f3: Underdog — inky display with Cyrillic */
+.vd-root.f3 { --fd: 'Underdog', cursive; --fdw: 400; --fd-scale: .86; --fb: 'PT Sans Narrow', sans-serif; }
+/* f4: Yanone Kaffeesatz — the clean option */
+.vd-root.f4 { --fd: 'Yanone Kaffeesatz', sans-serif; --fdw: 700; --fd-scale: 1; --fb: 'PT Sans Narrow', sans-serif; }
+.vd-d { font-family: var(--fd); font-weight: var(--fdw); }
+
+/* --- calm background: flat colour, faint etching, big light, dark silhouettes --- */
+.vd-bg { position: absolute; inset: 0; }
+.vd-bg-tex {
+  position: absolute; inset: 0; opacity: .09;
+  background: url('./assets/textures/wall_fungal.jpg') 0 0 / 520px 520px repeat;
+  filter: grayscale(1) contrast(.8);
+}
+.vd-bg-light {
+  position: absolute; left: 50%; top: 230px; width: 760px; height: 640px; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--bg2) 0%, var(--bg1) 55%, transparent 100%);
+}
+.vd-bg-sil { position: absolute; width: 230px; filter: brightness(0); opacity: .38; pointer-events: none; }
+.vd-bg-sil.a { left: -70px; bottom: 170px; transform: rotate(-8deg); }
+.vd-bg-sil.b { right: -80px; bottom: 300px; width: 260px; transform: scaleX(-1) rotate(-6deg); }
+.vd-bg-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 330px; background: linear-gradient(180deg, transparent, rgba(6,12,12,.55)); }
+.vd-mote { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); opacity: .5; animation: floatSpore 6s ease-in-out infinite; }
+
+/* --- top HUD --- */
+.vd-top { position: absolute; left: 0; right: 0; top: 16px; height: 80px; z-index: 6; }
+.vd-spores {
+  position: absolute; left: 16px; top: 0; width: 78px; height: 78px; border-radius: 50%;
+  background: var(--gold); border: 4px solid var(--ink); box-shadow: 4px 5px 0 var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.vd-spores b { font-family: var(--fd); font-weight: var(--fdw); font-size: calc(34px * var(--fd-scale)); line-height: .9; }
+.vd-spores small { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.vd-spores.jar-bounce { animation: jarBounce .38s ease-out; }
+.vd-title { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); text-align: center; color: var(--paper); }
+.vd-title .t { font-family: var(--fd); font-weight: var(--fdw); font-size: calc(50px * var(--fd-scale)); line-height: .95; text-transform: uppercase; letter-spacing: 1px; text-shadow: 3px 3px 0 var(--ink); }
+.vd-title .s { font-size: 15px; opacity: .75; }
+.vd-tag {
+  position: absolute; right: 16px; top: 18px; padding: 5px 12px; cursor: pointer;
+  background: var(--paper); border: 3px solid var(--ink); box-shadow: 3px 4px 0 var(--ink);
+  font-size: 15px; font-weight: 700; text-transform: uppercase; transform: rotate(2deg);
+}
+
+/* --- keeper + speech --- */
+.vd-keeper { position: absolute; object-fit: contain; z-index: 2; animation: keeperBob 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.vd-say {
+  position: absolute; z-index: 3; background: var(--paper); color: var(--ink);
+  border: 3px solid var(--ink); box-shadow: 4px 5px 0 var(--ink);
+  font-size: 18px; line-height: 1.2; padding: 8px 14px;
+}
+.vd-say i { font-style: normal; font-weight: 700; background: var(--gold); padding: 0 3px; }
+
+/* --- card (shared look) --- */
+.vd-card { position: absolute; cursor: pointer; transition: transform .16s ease-out, box-shadow .16s; }
+.vd-card-face {
+  position: absolute; inset: 0; background: var(--paper);
+  border: 3.5px solid var(--ink); border-radius: 8px; box-shadow: 5px 6px 0 rgba(6,10,10,.9);
+}
+.vd-card.lifted .vd-card-face { box-shadow: 7px 10px 0 rgba(6,10,10,.9); }
+.vd-card-in { position: absolute; inset: 5px; }
+.vd-card-name { font-family: var(--fd); font-weight: var(--fdw); text-transform: uppercase; line-height: .95; color: var(--ink); }
+.vd-card-art img { object-fit: contain; filter: drop-shadow(2px 2px 0 rgba(0,0,0,.18)); }
+.vd-card-type {
+  display: inline-block; background: var(--ink); color: var(--paper);
+  font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 2px 7px 1px;
+}
+.vd-card-rule { font-size: 14px; line-height: 1.15; }
+.vd-neg { color: var(--blood); }
+.vd-cost {
+  position: absolute; left: -12px; top: -12px; z-index: 2; width: 42px; height: 42px; border-radius: 50%;
+  background: var(--gold); border: 3px solid var(--ink); box-shadow: 2px 3px 0 var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--fd); font-weight: var(--fdw); font-size: calc(24px * var(--fd-scale));
+}
+.vd-cost.poor { background: var(--paper2); color: var(--blood); }
+.vd-notches { position: absolute; right: 8px; bottom: 7px; display: flex; gap: 3px; }
+.vd-notches i { width: 4px; height: 11px; background: var(--ink); transform: skewX(-12deg); }
+.vd-notches i.off { background: transparent; border: 1.5px solid var(--ink); }
+.vd-pin { position: absolute; right: 10px; top: -15px; width: 24px; z-index: 3; }
+.vd-pair {
+  position: absolute; right: -10px; top: 40px; z-index: 3; padding: 1px 7px;
+  background: var(--gold); border: 2.5px solid var(--ink); transform: rotate(8deg);
+  font-size: 12px; font-weight: 700; text-transform: uppercase;
+}
+.vd-card.ghost { cursor: default; }
+.vd-card.ghost .vd-card-face { background: transparent; border: 3px dashed rgba(248,241,221,.35); box-shadow: none; }
+.vd-stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-12deg); color: rgba(248,241,221,.55); border: 2px solid rgba(248,241,221,.45); padding: 2px 8px; font-weight: 700; font-size: 14px; letter-spacing: 1px; }
+
+/* --- detail plate (l1, l2) --- */
+.vd-plate {
+  position: absolute; left: 18px; right: 18px; height: 116px; z-index: 4;
+  background: var(--paper); border: 3.5px solid var(--ink); box-shadow: 5px 6px 0 rgba(6,10,10,.9);
+  padding: 10px 12px 9px 14px; display: flex; gap: 12px;
+}
+.vd-plate-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vd-plate-title { font-family: var(--fd); font-weight: var(--fdw); font-size: calc(26px * var(--fd-scale)); line-height: 1; text-transform: uppercase; }
+.vd-plate-txt { font-size: 15px; line-height: 1.2; }
+.vd-plate-deltas { font-size: 14px; display: flex; gap: 2px 12px; flex-wrap: wrap; margin-top: auto; }
+.vd-plate-deltas b { font-weight: 700; }
+.vd-plate-actions { display: flex; flex-direction: column; gap: 7px; justify-content: center; width: 132px; }
+.vd-hint { font-size: 16px; line-height: 1.3; align-self: center; opacity: .8; }
+.vd-act {
+  font-family: var(--fd); font-weight: var(--fdw); font-size: calc(22px * var(--fd-scale)); line-height: 1; text-transform: uppercase;
+  padding: 7px 8px 6px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink);
+  box-shadow: 3px 4px 0 var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.vd-act.main { background: var(--go); font-size: calc(25px * var(--fd-scale)); }
+.vd-act .n { background: var(--gold); border: 2px solid var(--ink); border-radius: 12px; padding: 1px 7px 0; font-size: .85em; }
+.vd-act:disabled { opacity: .45; cursor: default; }
+.vd-act:not(:disabled):active { transform: translate(2px,3px); box-shadow: 1px 1px 0 var(--ink); }
+
+/* --- arsenal --- */
+.vd-belt { position: absolute; left: 18px; right: 18px; height: 92px; z-index: 4; }
+.vd-belt-lbl { position: absolute; left: 2px; top: -3px; color: var(--paper); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: .8; }
+.vd-slots { position: absolute; left: 0; right: 0; top: 18px; display: flex; gap: 10px; }
+.vd-slot {
+  position: relative; flex: 1; height: 72px; background: var(--paper2); border: 3px solid var(--ink); border-radius: 6px;
+  box-shadow: 3px 4px 0 rgba(6,10,10,.9); cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.vd-slot img { width: 58px; height: 58px; object-fit: contain; }
+.vd-slot.sel { background: var(--paper); transform: translateY(-5px); box-shadow: 4px 8px 0 rgba(6,10,10,.9); outline: 3px solid var(--gold); outline-offset: 2px; }
+.vd-slot.empty { background: transparent; border: 3px dashed rgba(248,241,221,.35); box-shadow: none; color: rgba(248,241,221,.5); font-size: 14px; cursor: default; }
+.vd-slot.drag-over { background: var(--gold); }
+.vd-slot .vd-notches { right: 5px; bottom: 4px; }
+.vd-slot .vd-pair { top: -12px; right: -6px; }
+.vd-arc { position: absolute; left: 0; right: 0; top: 0; height: 30px; width: 100%; overflow: visible; pointer-events: none; z-index: 5; }
+
+/* --- bottom --- */
+.vd-bottom { position: absolute; left: 18px; right: 18px; bottom: 16px; height: 66px; z-index: 4; display: flex; gap: 14px; align-items: stretch; }
+.vd-reroll {
+  width: 150px; background: var(--paper); border: 3.5px solid var(--ink); box-shadow: 4px 5px 0 var(--ink); cursor: pointer;
+  font-family: var(--fd); font-weight: var(--fdw); font-size: calc(22px * var(--fd-scale)); line-height: 1; text-transform: uppercase; color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.vd-reroll small { font-family: var(--fb); font-weight: 700; font-size: 13px; text-transform: none; }
+.vd-reroll:disabled { opacity: .45; cursor: default; }
+.vd-next {
+  flex: 1; background: var(--go); border: 3.5px solid var(--ink); box-shadow: 5px 6px 0 var(--ink); cursor: pointer; color: var(--ink);
+  font-family: var(--fd); font-weight: var(--fdw); font-size: calc(38px * var(--fd-scale)); line-height: .9; text-transform: uppercase; letter-spacing: 1px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.vd-next small { font-family: var(--fb); font-weight: 700; font-size: 13px; letter-spacing: 0; text-transform: none; }
+.vd-next:active, .vd-reroll:not(:disabled):active { transform: translate(2px,3px); box-shadow: 2px 2px 0 var(--ink); }
+
+/* --- toast / stats sheet --- */
+.vd-toast {
+  position: absolute; left: 50%; top: 470px; transform: translateX(-50%) rotate(-5deg); z-index: 20;
+  font-family: var(--fd); font-weight: var(--fdw); font-size: calc(40px * var(--fd-scale)); text-transform: uppercase;
+  background: var(--gold); border: 4px solid var(--ink); padding: 2px 18px; box-shadow: 6px 7px 0 var(--ink);
+  white-space: nowrap; animation: vcBam .2s ease-out; pointer-events: none;
+}
+.vd-sheet-bg { position: absolute; inset: 0; z-index: 30; background: rgba(6,10,10,.7); display: flex; align-items: center; justify-content: center; }
+.vd-sheet { width: 420px; background: var(--paper); border: 4px solid var(--ink); box-shadow: 8px 10px 0 var(--ink); padding: 16px 20px; }
+.vd-sheet h4 { margin: 0 0 8px; font-family: var(--fd); font-weight: var(--fdw); font-size: calc(36px * var(--fd-scale)); text-transform: uppercase; }
+.vd-sheet-row { display: flex; justify-content: space-between; font-size: 17px; border-bottom: 2px dashed rgba(21,17,14,.35); padding: 5px 0 3px; }
+.vd-sheet-row span:last-child { font-weight: 700; }
+.vd-sheet-items { display: flex; gap: 6px; margin-top: 12px; }
+.vd-sheet-items img { width: 46px; height: 46px; object-fit: contain; background: var(--paper2); border: 2.5px solid var(--ink); border-radius: 6px; }
+
+/* =========================================================
+   LAYOUT 1 — «Веер»: keeper big in the middle, fanned hand
+   ========================================================= */
+.l1 .vd-keeper { left: calc(50% - 115px); top: 96px; width: 230px; height: 230px; }
+.l1 .vd-say { left: 50%; top: 322px; transform: translateX(-50%) rotate(-1deg); white-space: nowrap; }
+.l1 .vd-cards { position: absolute; left: 0; right: 0; top: 398px; height: 230px; z-index: 4; }
+.l1 .vd-card { width: 122px; height: 192px; top: 0; transform: translateY(var(--y)) rotate(var(--r)); }
+.l1 .vd-card.lifted { transform: translateY(calc(var(--y) - 16px)) rotate(0deg) scale(1.05); z-index: 3; }
+.l1 .vd-card-in { display: flex; flex-direction: column; align-items: center; }
+.l1 .vd-card-name { margin: 3px 0 0 26px; height: 34px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: calc(18px * var(--fd-scale)); width: calc(100% - 26px); }
+.l1 .vd-card-art { height: 78px; display: flex; align-items: center; }
+.l1 .vd-card-art img { width: 80px; height: 80px; }
+.l1 .vd-card-rule { margin: 5px 4px 0; padding-top: 4px; border-top: 2px solid var(--ink); text-align: center; font-size: 13px; align-self: stretch; }
+.l1 .vd-plate { top: 640px; }
+.l1 .vd-belt { top: 772px; }
+
+/* =========================================================
+   LAYOUT 2 — «Прилавок»: keeper + speech on top, 2×2 wide cards
+   ========================================================= */
+.l2 .vd-keeper { left: 8px; top: 96px; width: 190px; height: 190px; }
+.l2 .vd-say { left: 196px; right: 18px; top: 122px; font-size: 19px; }
+.l2 .vd-say::after { content: ''; position: absolute; left: -16px; top: 22px; border: 8px solid transparent; border-right: 10px solid var(--ink); }
+.l2 .vd-cards { position: absolute; left: 18px; right: 18px; top: 300px; height: 330px; z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 14px; }
+.l2 .vd-card { position: relative; height: 158px; }
+.l2 .vd-card.lifted { transform: translateY(-4px); z-index: 3; }
+.l2 .vd-card.lifted .vd-card-face { outline: 3px solid var(--gold); outline-offset: 3px; }
+.l2 .vd-card-in { display: grid; grid-template-columns: 92px 1fr; grid-template-rows: auto auto 1fr; column-gap: 8px; padding: 2px 4px 0 4px; }
+.l2 .vd-card-name { grid-column: 1 / 3; font-size: calc(22px * var(--fd-scale)); padding: 4px 0 4px 30px; border-bottom: 2px solid var(--ink); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l2 .vd-card-art { grid-row: 2 / 4; display: flex; align-items: center; justify-content: center; }
+.l2 .vd-card-art img { width: 88px; height: 88px; }
+.l2 .vd-card-type { justify-self: start; }
+.l2 .vd-card-rule { margin-top: 6px; font-size: 14px; }
+.l2 .vd-plate { top: 646px; }
+.l2 .vd-belt { top: 776px; }
+
+/* =========================================================
+   LAYOUT 3 — «Витрина»: one big card in focus, row of thumbs
+   ========================================================= */
+.l3 .vd-keeper { left: 6px; top: 98px; width: 124px; height: 124px; }
+.l3 .vd-say { left: 128px; right: 18px; top: 114px; font-size: 18px; }
+.l3 .vd-say::after { content: ''; position: absolute; left: -16px; top: 18px; border: 8px solid transparent; border-right: 10px solid var(--ink); }
+.vd-show { position: absolute; left: 60px; right: 60px; top: 232px; height: 336px; z-index: 4; }
+.vd-show .vd-card-face { border-width: 4px; }
+.vd-show .vd-cost { width: 58px; height: 58px; left: -16px; top: -16px; font-size: calc(32px * var(--fd-scale)); }
+.vd-show-in { position: absolute; inset: 10px 14px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.vd-show-name { font-family: var(--fd); font-weight: var(--fdw); font-size: calc(34px * var(--fd-scale)); text-transform: uppercase; line-height: 1; margin: 2px 0 4px 34px; }
+.vd-show-art { height: 140px; display: flex; align-items: center; }
+.vd-show-art img { width: 140px; height: 140px; object-fit: contain; filter: drop-shadow(3px 3px 0 rgba(0,0,0,.18)); }
+.vd-show-txt { font-size: 16px; line-height: 1.25; margin-top: 8px; padding-top: 7px; border-top: 2px solid var(--ink); align-self: stretch; }
+.vd-show-deltas { font-size: 14px; margin-top: auto; display: flex; gap: 2px 12px; flex-wrap: wrap; justify-content: center; }
+.vd-show-deltas b { font-weight: 700; }
+.vd-show .vd-notches { right: 12px; bottom: 10px; }
+.vd-show-actions { position: absolute; left: 60px; right: 60px; top: 582px; z-index: 4; display: flex; gap: 12px; }
+.vd-show-actions .vd-act { flex: 1; height: 50px; }
+.vd-show-actions .vd-act.main { flex: 1.6; }
+.l3 .vd-cards { position: absolute; left: 18px; right: 18px; top: 656px; height: 104px; z-index: 4; display: flex; gap: 10px; }
+.l3 .vd-card { position: relative; flex: 1; height: 100px; }
+.l3 .vd-card .vd-card-face { border-width: 3px; }
+.l3 .vd-card.lifted { transform: translateY(-8px); }
+.l3 .vd-card.lifted .vd-card-face { outline: 3px solid var(--gold); outline-offset: 2px; }
+.l3 .vd-card-in { display: flex; align-items: center; justify-content: center; }
+.l3 .vd-card-art img { width: 70px; height: 70px; }
+.l3 .vd-cards .vd-card-name, .l3 .vd-cards .vd-card-type, .l3 .vd-cards .vd-card-rule { display: none; }
+.l3 .vd-cards .vd-cost { width: 34px; height: 34px; left: -9px; top: -9px; font-size: calc(19px * var(--fd-scale)); }
+.l3 .vd-cards .vd-pair { top: auto; bottom: -8px; right: -6px; font-size: 10px; }
+.l3 .vd-belt { top: 774px; }
+
+/* =========================================================
+   ROUGH INK EDGES — the frame is drawn on a ::before layer that
+   gets the wobble filter, so text inside stays perfectly crisp.
+   ========================================================= */
+.vd-card-face, .vd-show .vd-card-face { filter: url(#inkWobble); }
+.vd-act, .vd-reroll, .vd-next, .vd-sheet { position: relative; }
+.vd-root :is(.vd-spores, .vd-tag, .vd-say, .vd-plate, .vd-act, .vd-slot, .vd-reroll, .vd-next, .vd-sheet, .vd-sheet-items img, .vd-sheet-desc, .vd-dsheet) {
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important; isolation: isolate;
+}
+.vd-root :is(.vd-spores, .vd-tag, .vd-say, .vd-plate, .vd-act, .vd-slot, .vd-reroll, .vd-next, .vd-sheet, .vd-sheet-desc, .vd-dsheet)::before {
+  content: ''; position: absolute; inset: -3.5px; z-index: -1; pointer-events: none;
+  background: var(--fill, var(--paper)); border: 3.5px var(--bs, solid) var(--bc, var(--ink)); border-radius: inherit;
+  box-shadow: var(--sh, 4px 5px 0 var(--ink)); filter: url(#inkWobble);
+}
+.vd-spores { --fill: var(--gold); }
+.vd-tag { --sh: 3px 4px 0 var(--ink); }
+.vd-plate { --sh: 5px 6px 0 rgba(6,10,10,.9); }
+.vd-act { --sh: 3px 4px 0 var(--ink); }
+.vd-act.main { --fill: var(--go); }
+.vd-act:not(:disabled):active::before, .vd-next:active::before, .vd-reroll:not(:disabled):active::before { box-shadow: 1px 1px 0 var(--ink); }
+.vd-slot { --fill: var(--paper2); --sh: 3px 4px 0 rgba(6,10,10,.9); }
+.vd-slot.sel { --fill: var(--paper); --sh: 4px 8px 0 rgba(6,10,10,.9); }
+.vd-slot.drag-over { --fill: var(--gold); }
+.vd-slot.empty { --fill: transparent; --bs: dashed; --bc: rgba(248,241,221,.35); --sh: none; }
+.vd-next { --fill: var(--go); --sh: 5px 6px 0 var(--ink); }
+.vd-sheet { --sh: 8px 10px 0 var(--ink); }
+
+/* stats sheet: tap an item to read it */
+.vd-sheet-items img { cursor: pointer; outline: 2.5px solid var(--ink); border-radius: 6px; background: var(--paper2) !important; }
+.vd-sheet-items .it { position: relative; }
+.vd-sheet-items .it.on img { outline: 3px solid var(--ink); background: var(--gold) !important; transform: translateY(-3px); }
+.vd-sheet-items .cnt { position: absolute; right: -6px; bottom: -6px; background: var(--ink); color: var(--paper); font-size: 11px; font-weight: 700; border-radius: 8px; padding: 0 5px; }
+.vd-sheet-desc { position: relative; margin-top: 12px; padding: 9px 12px; --fill: var(--paper2); --sh: none; min-height: 64px; }
+.vd-sheet-desc b { display: block; font-family: var(--fd); font-weight: var(--fdw); font-size: calc(22px * var(--fd-scale)); text-transform: uppercase; line-height: 1; margin-bottom: 4px; }
+.vd-sheet-desc div { font-size: 14px; line-height: 1.25; }
+.vd-sheet-desc .hint { opacity: .65; }
+
+/* =========================================================
+   POLISH v3 — readable numbers, roomier plate, clear buttons,
+   visible "set aside" state, tier frames I → IV
+   ========================================================= */
+/* digits: Amatic numerals are unreadable, use Shantell Sans 800 */
+.vd-root :is(.vd-cost, .vd-spores b, .vd-act .n, .vd-tierb) { font-family: 'Shantell Sans', sans-serif !important; font-weight: 800 !important; -webkit-text-stroke: 0 !important; letter-spacing: 0 !important; }
+.vd-cost { font-size: 17px; }
+.vd-show .vd-cost { font-size: 24px; }
+.l3 .vd-cards .vd-cost { font-size: 14px; }
+.vd-spores b { font-size: 27px; line-height: 1; }
+.vd-act .n { font-size: 15px; line-height: 1.3; padding: 0 7px; }
+
+/* plate: a bit taller, text clamps instead of spilling */
+.vd-plate { height: 128px; padding: 10px 14px 10px 16px; gap: 14px; }
+.l1 .vd-plate { top: 632px; }
+.l1 .vd-belt { top: 776px; }
+.l2 .vd-plate { top: 642px; }
+.l2 .vd-belt { top: 782px; }
+.vd-plate-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vd-plate-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vd-plate-actions { width: 136px; gap: 10px; }
+.vd-card-rule { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.l1 .vd-card-rule { font-size: 12px !important; }
+
+/* buttons: primary = solid lime slab, secondary = dashed outline (never confused) */
+.vd-act { --fill: transparent; --bs: dashed; --sh: none; font-size: calc(19px * var(--fd-scale)); padding: 5px 8px 4px; }
+.vd-act.main { --fill: var(--go); --bs: solid; --sh: 4px 5px 0 var(--ink); font-size: calc(26px * var(--fd-scale)); padding: 10px 8px 8px; }
+.vd-show-actions .vd-act:not(.main) { --fill: var(--paper); --bs: solid; --sh: 3px 4px 0 var(--ink); }
+
+/* tier badge (replaces the tiny notches) */
+.vd-tierb {
+  position: absolute; right: 6px; top: 44px; z-index: 2; min-width: 26px; height: 22px; padding: 0 6px;
+  background: var(--ink); color: var(--paper); border-radius: 4px; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; transform: rotate(4deg);
+}
+.t4 > .vd-tierb, .vd-slot.t4 .vd-tierb { background: var(--gold); color: var(--ink); outline: 2px solid var(--ink); }
+.l2 .vd-tierb { top: auto; bottom: 8px; right: 8px; }
+.l3 .vd-cards .vd-tierb, .vd-slot .vd-tierb { top: auto; bottom: 4px; right: 4px; height: 18px; min-width: 22px; font-size: 11px; }
+.vd-show .vd-tierb { top: 14px; right: 14px; height: 28px; min-width: 34px; font-size: 16px; }
+
+/* tier frames: I plain → II double rule → III double rule + rivets → IV gold rim + rivets */
+.vd-card { --rp: 13px; --rr: 3.5px; }
+.vd-slot { --rp: 8px; --rr: 2.5px; }
+.vd-show { --rp: 17px; --rr: 4.5px; }
+.t2 { --ti: inset 0 0 0 4px var(--paper), inset 0 0 0 6.5px var(--ink); }
+.t3 { --ti: inset 0 0 0 4px var(--paper), inset 0 0 0 6.5px var(--ink); }
+.t4 { --ti: inset 0 0 0 5px var(--gold), inset 0 0 0 8px var(--ink); }
+.t3, .t4 {
+  --rv: radial-gradient(circle at var(--rp) var(--rp), var(--ink) 0 var(--rr), transparent calc(var(--rr) + .6px)),
+        radial-gradient(circle at calc(100% - var(--rp)) var(--rp), var(--ink) 0 var(--rr), transparent calc(var(--rr) + .6px)),
+        radial-gradient(circle at var(--rp) calc(100% - var(--rp)), var(--ink) 0 var(--rr), transparent calc(var(--rr) + .6px)),
+        radial-gradient(circle at calc(100% - var(--rp)) calc(100% - var(--rp)), var(--ink) 0 var(--rr), transparent calc(var(--rr) + .6px));
+}
+.vd-card-face { background: var(--rv, linear-gradient(transparent, transparent)), var(--paper); box-shadow: var(--ti, 0 0 0 0 transparent), 5px 6px 0 rgba(6,10,10,.9); }
+.vd-card.lifted .vd-card-face { box-shadow: var(--ti, 0 0 0 0 transparent), 7px 10px 0 rgba(6,10,10,.9); }
+.vd-slot { --fill: var(--rv, linear-gradient(transparent, transparent)), var(--paper2); --sh: var(--ti, 0 0 0 0 transparent), 3px 4px 0 rgba(6,10,10,.9); }
+.vd-slot.sel { --fill: var(--rv, linear-gradient(transparent, transparent)), var(--paper); --sh: var(--ti, 0 0 0 0 transparent), 4px 8px 0 rgba(6,10,10,.9); }
+.vd-slot.t2, .vd-slot.t3 { --ti: inset 0 0 0 3px var(--paper2), inset 0 0 0 5px var(--ink); }
+.vd-slot.t4 { --ti: inset 0 0 0 4px var(--gold), inset 0 0 0 6.5px var(--ink); }
+
+/* "set aside" — yellow tape across the top + dashed halo, impossible to miss */
+.vd-tape {
+  position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%) rotate(-4deg); z-index: 5;
+  background: rgba(255,207,58,.95); border: 2px solid var(--ink); box-shadow: 2px 3px 0 var(--ink);
+  padding: 2px 9px 1px; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  font: 800 11px 'Shantell Sans', sans-serif; text-transform: uppercase; letter-spacing: .4px; color: var(--ink);
+}
+.vd-tape svg { width: 12px; height: 12px; }
+.vd-card.locked .vd-card-face { outline: 3px dashed var(--gold); outline-offset: 4px; }
+.l3 .vd-cards .vd-tape { bottom: -11px; font-size: 9px; padding: 1px 6px; }
+
+/* =========================================================
+   LAYOUT 4 — «Список»: full-width offer rows + bottom detail sheet
+   Everything sits inside its own box: nothing overlaps or spills.
+   ========================================================= */
+.l4 .vd-keeper { left: 10px; top: 98px; width: 124px; height: 124px; }
+.l4 .vd-say { left: 138px; right: 18px; top: 124px; font-size: 17px; }
+.l4 .vd-say::after { content: ''; position: absolute; left: -16px; top: 16px; border: 8px solid transparent; border-right: 10px solid var(--ink); }
+.vd-rows { position: absolute; left: 18px; right: 18px; top: 236px; z-index: 4; display: flex; flex-direction: column; gap: 12px; }
+.l4 .vd-row { position: relative; height: 110px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 12px; }
+.vd-row > :not(.vd-card-face) { position: relative; z-index: 1; }
+.vd-row.ghost { cursor: default; }
+.vd-row-art { flex: none; width: 82px; height: 82px; border-radius: 8px; background: var(--paper2); box-shadow: inset 0 0 0 2.5px var(--ink); display: flex; align-items: center; justify-content: center; }
+.vd-row-art img { width: 70px; height: 70px; object-fit: contain; }
+.vd-row-art.big { width: 96px; height: 96px; }
+.vd-row-art.big img { width: 84px; height: 84px; }
+.vd-row-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.vd-row-name { font-family: var(--fd); font-weight: var(--fdw); font-size: calc(23px * var(--fd-scale)); line-height: .95; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vd-row-tags { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow: hidden; }
+.vd-row-tags .vd-tierb { position: static; transform: none; height: 18px; min-width: 22px; font-size: 11px; padding: 0 5px; }
+.vd-row-tags .vd-card-type { flex: none; }
+.vd-row-pair, .vd-row-lock { flex: none; font: 800 10px 'Shantell Sans', sans-serif; text-transform: uppercase; padding: 1px 6px; border: 2px solid var(--ink); background: var(--gold); border-radius: 3px; white-space: nowrap; }
+.vd-row-lock { background: var(--paper); border-style: dashed; }
+.vd-row-eff { font-size: 13px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vd-row-right { flex: none; width: 92px; display: flex; flex-direction: column; gap: 8px; }
+.vd-buy { flex-direction: column; gap: 2px; height: 58px; padding: 4px 4px 3px !important; font-size: calc(17px * var(--fd-scale)) !important; }
+.vd-buy .n { font-size: 17px !important; }
+.vd-buy .l { line-height: 1; white-space: nowrap; }
+.vd-buy.off { --fill: var(--paper2); --sh: none; }
+.vd-buy.off .l { font-size: 13px; font-family: 'Shantell Sans', sans-serif; font-weight: 700; -webkit-text-stroke: 0; text-transform: none; }
+.vd-buy:disabled { opacity: 1; }
+.vd-buy:disabled .n { background: var(--paper); color: var(--blood); }
+/* «Отложить»: a real button — 38px tall, solid paper, pin icon; plus an invisible
+   hit area around it so a near-miss still lands on the button, not on the row */
+/* Buy owns the whole right column; «Отложить» is a round pin next to the name,
+   far from Buy so the two never get mixed up */
+.vd-row-right { width: 96px; gap: 0; }
+.vd-row .vd-buy { height: 84px; gap: 6px; }
+.vd-row .vd-buy .n { font-size: 19px !important; }
+.vd-row-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vd-row-head .vd-row-name { flex: 0 1 auto; min-width: 0; }
+.vd-pinbtn { position: relative; flex: none; width: 38px; height: 38px; margin: -4px 0 -6px; border-radius: 50%; cursor: pointer;
+  background: var(--paper); border: 2.5px dashed var(--ink); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0;
+  transition: background .15s, border-color .15s; }
+.vd-pinbtn svg { width: 19px; height: 19px; transition: transform .2s; }
+.vd-pinbtn::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; } /* bigger hit area */
+.vd-pinbtn:hover { background: var(--paper2); }
+.vd-pinbtn:active { translate: 1px 2px; }
+.vd-pinbtn.on { background: var(--gold); border-style: solid; box-shadow: 2px 3px 0 var(--ink); }
+.vd-pinbtn.on svg { transform: rotate(-30deg); }
+.vd-row.locked .vd-card-face { outline: none; }
+.vd-row > .vd-stamp { position: absolute; font-size: 18px; padding: 3px 12px; }
+.l4 .vd-belt { top: 740px; }
+
+/* bottom detail sheet */
+.vd-dsheet-bg { position: absolute; inset: 0; z-index: 25; background: rgba(6,10,10,.62); }
+.vd-dsheet { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 26; padding: 18px 18px 16px; --sh: 6px 8px 0 var(--ink); --rp: 14px; --rr: 4px; }
+.vd-dsheet.t2, .vd-dsheet.t3 { --fill: var(--rv, linear-gradient(transparent, transparent)), var(--paper); --sh: inset 0 0 0 5px var(--paper), inset 0 0 0 7.5px var(--ink), 6px 8px 0 var(--ink); }
+.vd-dsheet.t4 { --fill: var(--rv), var(--paper); --sh: inset 0 0 0 6px var(--gold), inset 0 0 0 9px var(--ink), 6px 8px 0 var(--ink); }
+.vd-dclose { position: absolute; right: 14px; top: 10px; z-index: 2; width: 34px; height: 34px; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); font: 800 20px/1 'Shantell Sans', sans-serif; cursor: pointer; }
+.vd-dhead { display: flex; gap: 14px; align-items: center; padding-right: 40px; }
+.vd-dname { font-family: var(--fd); font-weight: var(--fdw); font-size: calc(30px * var(--fd-scale)); line-height: .95; text-transform: uppercase; }
+.vd-ddesc { font-size: 16px; line-height: 1.3; margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--ink); }
+.vd-ddeltas { font-size: 14px; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.vd-ddeltas b { font-weight: 700; }
+.vd-dactions { display: flex; gap: 12px; margin-top: 16px; }
+.vd-dactions .vd-act { flex: 1; height: 54px; }
+.vd-dactions .vd-act.main { flex: 1.5; }
+
+.vd-toast.sm { font-family: 'Shantell Sans', sans-serif !important; font-weight: 800 !important; font-size: 15px !important; -webkit-text-stroke: 0 !important; text-transform: none; padding: 6px 14px; top: 196px; transform: translateX(-50%) rotate(-2deg); }
+
+/* =========================================================
+   MOTION — nothing appears or disappears instantly.
+   Uses individual translate/scale props so it composes with each
+   element's own transform (fan rotation, toast centering).
+   ========================================================= */
+.vd-root .vd-toast { animation: none; }
+.vd-root .vd-in[data-a="slide"] { animation: vdSlideIn .38s cubic-bezier(.2,.9,.3,1.15) both; }
+.vd-root .vd-in[data-a="pop"]   { animation: vdPopIn .3s cubic-bezier(.3,1.5,.5,1) both; }
+.vd-root .vd-in[data-a="fade"]  { animation: vdFadeIn .22s ease-out both; }
+.vd-root .vd-in[data-a="sheet"] { animation: vdSheetIn .34s cubic-bezier(.2,.9,.3,1.1) both; }
+.vd-root .vd-in[data-a="say"]   { animation: vdSayIn .3s cubic-bezier(.3,1.4,.5,1) both; transform-origin: 0 50%; }
+.vd-root .vd-in[data-a="toast"] { animation: vdToastIn .32s cubic-bezier(.3,1.6,.5,1) both; }
+.vd-root .vd-in[data-a="bump"]  { animation: vdBump .34s ease-out both; display: inline-block; }
+
+.vd-root .vd-out { pointer-events: none; }
+.vd-root .vd-out[data-a="slide"] { animation: vdSlideOut .22s ease-in forwards; }
+.vd-root .vd-out[data-a="pop"]   { animation: vdPopOut .2s ease-in forwards; }
+.vd-root .vd-out[data-a="fade"]  { animation: vdFadeOut .2s ease-in forwards; }
+.vd-root .vd-out[data-a="sheet"] { animation: vdSheetOut .22s ease-in forwards; }
+.vd-root .vd-out[data-a="toast"] { animation: vdToastOut .2s ease-in forwards; }
+
+@keyframes vdSlideIn  { from { opacity: 0; translate: 46px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes vdSlideOut { to { opacity: 0; translate: -46px 0; scale: .96; } }
+@keyframes vdPopIn    { from { opacity: 0; scale: .8; } to { opacity: 1; scale: 1; } }
+@keyframes vdPopOut   { to { opacity: 0; scale: .8; } }
+@keyframes vdFadeIn   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vdFadeOut  { to { opacity: 0; } }
+@keyframes vdSheetIn  { from { opacity: 0; translate: 0 70px; } to { opacity: 1; translate: 0 0; } }
+@keyframes vdSheetOut { to { opacity: 0; translate: 0 70px; } }
+@keyframes vdSayIn    { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }
+@keyframes vdToastIn  { from { opacity: 0; scale: .5; translate: 0 10px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+@keyframes vdToastOut { to { opacity: 0; translate: 0 -14px; } }
+@keyframes vdBump     { 0% { scale: 1.35; } 100% { scale: 1; } }
+
+/* small press feedback on rows / slots */
+.vd-row, .vd-slot:not(.empty) { transition: translate .12s ease; }
+.vd-row:active:not(:has(button:active)), .vd-slot:not(.empty):active { translate: 0 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vd-root .vd-in, .vd-root .vd-out, .vd-keeper, .vd-mote { animation: none !important; }
+}
+
+/* fixes for the older layouts: no overlaps */
+.vd-slots { top: 24px; }
+.vd-slot.sel { transform: none; outline-offset: 1px; }
+.l1 .vd-tierb { top: 100px; }
+.l1 .vd-card-name { font-size: calc(16px * var(--fd-scale)); }
+
+/* notes panel controls for D */
+.vd-ctrl-lbl { font-size: 11px; color: #a8a29e; text-transform: uppercase; letter-spacing: 1px; margin-top: 12px; }
+.vd-ctrl { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.vd-ctrl button { border: 1px solid rgba(255,255,255,.18); background: #1d1a22; color: #eee; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+.vd-ctrl button.on { background: #fde68a; color: #111; border-color: #fde68a; }
 </style>
 </head>
 <body>
@@ -1968,7 +2452,8 @@ html, body {
     <button class="wb-tab" data-mode="old">БЫЛО</button>
     <button class="wb-tab" data-mode="va">А · Прилавок</button>
     <button class="wb-tab" data-mode="vb">Б · Инспектор</button>
-    <button class="wb-tab active" data-mode="vc">В · Тушь-комикс (S&amp;G)</button>
+    <button class="wb-tab" data-mode="vc">В · Тушь-комикс (S&amp;G)</button>
+    <button class="wb-tab active" data-mode="vd">Г · Одна линия, один свет</button>
   </div>
 
   <div class="wb-controls">
@@ -2073,7 +2558,7 @@ const SVG = {
 // =========================================================================
 // SHARED INTERACTIVE DEMO STATE
 // =========================================================================
-let uiMode = 'vc';          // 'old' | 'va' | 'vb' | 'vc'
+let uiMode = 'vd';          // 'old' | 'va' | 'vb' | 'vc'
 let artMode = 'ink';        // Variant C card art: 'ink' | 'spot'
 let compareMode = false;    // Side-by-side: Old | Current New Variant
 let state = null;
@@ -2120,6 +2605,7 @@ function makeInitialState() {
     vaInspectedOffer: null, // idx or null
     vbFocus: null,          // { type: 'offer'|'weapon', idx: number } | null
     vcSel: null,            // same shape, Variant C
+    vdSel: null,
     dossierOpen: false,
     jarBounce: false,
     toast: null,
@@ -2265,7 +2751,10 @@ function getSellPrice(slot) {
 function showToast(msg) {
   state.toast = msg;
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { state.toast = null; render(); }, 1800);
+  toastTimer = setTimeout(() => {
+    if (vdLeaving) { state.toast = null; return; } // the pending re-render will drop it
+    vdLeave('.vd-toast', () => { state.toast = null; render(); }, 200, false);
+  }, 1800);
 }
 
 function triggerJarBounce() {
@@ -2354,6 +2843,7 @@ function rerollShop() {
   state.vaInspectedOffer = null;
   if (state.vbFocus && state.vbFocus.type === 'offer') state.vbFocus = null;
   if (state.vcSel && state.vcSel.type === 'offer') state.vcSel = null;
+  if (state.vdSel && state.vdSel.type === 'offer') state.vdSel = null;
   showToast('Лоток обновлён!');
   render();
 }
@@ -2370,6 +2860,7 @@ function mergeEquipped(slotIdx) {
   state.vaSelectedSlot = null;
   state.vbFocus = { type: 'weapon', idx: keep };
   state.vcSel = { type: 'weapon', idx: keep };
+  state.vdSel = { type: 'weapon', idx: keep };
   showToast(`Сковано! ${w.name} ${TIER_NAMES[state.player.weapons[keep].level]}`);
   render();
 }
@@ -3101,6 +3592,400 @@ function renderVariantCHTML() {
   `;
 }
 
+
+// =========================================================================
+// VARIANT D: "ОДНА ЛИНИЯ, ОДИН СВЕТ" — one fixed theme, 3 layouts, 3 font pairs
+// =========================================================================
+let vdLayout = 4;   // 1 fan | 2 counter | 3 showcase | 4 list
+let vdFont = 1;     // 1 Amatic+Shantell | 2 Shantell | 3 Underdog+PT | 4 Yanone+PT
+let vdSheetItem = null; // item id open in the stats sheet
+const VD_LAYOUTS = { 4: 'Список', 1: 'Веер', 2: 'Прилавок', 3: 'Витрина' };
+const VD_FONTS = { 1: 'Amatic SC + Shantell Sans', 2: 'Shantell Sans', 3: 'Underdog + PT Sans Narrow', 4: 'Yanone Kaffeesatz + PT Sans Narrow' };
+
+const VD_HAND = [ { x: 16, y: 24, r: -7 }, { x: 140, y: 6, r: -2 }, { x: 264, y: 6, r: 2 }, { x: 388, y: 24, r: 7 } ];
+const VD_PIN = `<div class="vd-tape"><svg viewBox="0 0 30 34"><ellipse cx="15" cy="10" rx="11" ry="9" fill="#b3261e" stroke="#15110e" stroke-width="3"/><path d="M15 19 L15 33" stroke="#15110e" stroke-width="4" stroke-linecap="round"/></svg>отложено</div>`;
+// Weapon tier damage multipliers — mirrors WEAPON_TIER_DMG in scripts/autoload/game_data.gd
+const VD_TIER_DMG = { 1: 1.0, 2: 1.32, 3: 1.70, 4: 2.15 };
+
+function vdNotches(t) { return `<span class="vd-tierb" title="Тир ${TIER_NAMES[t]}">${TIER_NAMES[t]}</span>`; }
+function vdWeaponDeltas(o) {
+  const p = state.player;
+  const out = [{ label: `Тир ${TIER_NAMES[o.tier]}`, text: `урон ×${VD_TIER_DMG[o.tier].toFixed(2)}`, up: true }];
+  const pair = findMergePartnerForOffer(o);
+  if (pair >= 0 && o.tier < 4) out.push({ label: 'Пара', text: `слот ${pair + 1} → ${TIER_NAMES[o.tier + 1]}`, up: true });
+  else out.push({ label: 'Слоты', text: `${p.weapons.length}/${p.max_weapons}`, up: p.weapons.length < p.max_weapons });
+  return out;
+}
+function vdRule(o) {
+  if (o.kind === 'weapon') return WEAPONS[o.id].chips.map(c => c.t).join(' · ');
+  if (o.special) return o.special;
+  return getModChips(o).slice(0, 2).map(c => c.p ? c.t : `<span class="vd-neg">${c.t}</span>`).join(' · ');
+}
+function vdDesc(o) {
+  return o.kind === 'weapon' ? WEAPONS[o.id].desc : `${o.pros}${o.cons ? ` <span class="vd-neg">— ${o.cons}</span>` : ''}`;
+}
+// In the showcase layout something is always in focus
+function vdFocus() {
+  const sel = state.vdSel;
+  if (sel && sel.type === 'offer' && state.offers[sel.idx] && !state.offers[sel.idx].sold) return sel;
+  if (sel && sel.type === 'weapon' && state.player.weapons[sel.idx]) return sel;
+  if (vdLayout === 3) {
+    const i = state.offers.findIndex(o => !o.sold);
+    if (i >= 0) return { type: 'offer', idx: i };
+  }
+  return null;
+}
+// ---- motion: every element with data-k animates in the first render it appears,
+// and leaves through vdLeave() before the state change removes it.
+let vdSeen = new Map(), vdSeenRoot = null, vdLeaving = false, vdUid = 0;
+const VD_PIN_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z M12 13v8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+function vdKey(obj) { if (!obj._k) obj._k = ++vdUid; return obj._k; }
+// negative delay = keep looping animations (keeper bob, motes) continuous across re-renders
+function vdPhase(dur, off = 0) { return `-${((performance.now() / 1000 + off) % dur).toFixed(2)}s`; }
+function vdReduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function vdAfterRender() {
+  const root = document.querySelector('.vd-root');
+  if (!root) { vdSeen = new Map(); vdSeenRoot = null; return; }
+  if (root.className !== vdSeenRoot) { vdSeen = new Map(); vdSeenRoot = root.className; }
+  const now = new Map(), stagger = {}, t = performance.now();
+  root.querySelectorAll('[data-k]').forEach(el => {
+    const k = el.dataset.k;
+    if (vdReduced()) { now.set(k, 0); return; }
+    if (el.parentElement && el.parentElement.closest('.vd-in')) { now.set(k, vdSeen.get(k) ?? 0); return; } // parent already animates
+    const seen = vdSeen.get(k);
+    if (seen === undefined) {
+      // first appearance: start the enter animation (staggered inside its group)
+      const g = el.dataset.st;
+      const delay = g ? (stagger[g] = (stagger[g] || 0) + 1, (stagger[g] - 1) * 55) : 0;
+      el.classList.add('vd-in');
+      if (delay) el.style.animationDelay = `${delay}ms`;
+      now.set(k, t + delay);
+    } else {
+      // re-rendered mid-animation (e.g. two renders in a row): continue where it was
+      const elapsed = t - seen;
+      if (elapsed < 450) { el.classList.add('vd-in'); el.style.animationDelay = `${-elapsed}ms`; }
+      now.set(k, seen);
+    }
+  });
+  vdSeen = now;
+}
+function vdLeave(sel, cb, ms = 220, block = true) {
+  const root = document.querySelector('.vd-root');
+  const els = root ? [...root.querySelectorAll(sel)] : [];
+  if (!els.length || vdReduced()) { cb(); return; }
+  if (block) vdLeaving = true;
+  els.forEach(e => { e.classList.remove('vd-in'); e.style.animationDelay = ''; e.classList.add('vd-out'); });
+  setTimeout(() => { if (block) vdLeaving = false; cb(); }, ms);
+}
+function vdCloseStats() {
+  if (vdLeaving) return;
+  vdLeave('.vd-sheet-bg', () => { state.dossierOpen = false; vdSheetItem = null; render(); });
+}
+function vdReroll() {
+  if (vdLeaving || state.spores < state.rerollCost) return;
+  vdLeave('.vd-rows > [data-a]:not(.locked), .vd-cards > [data-a]:not(.locked)', rerollShop, 240);
+}
+function vdMerge(i) {
+  const j = findEquippedPartner(i);
+  if (vdLeaving || j < 0) return;
+  vdLeave(`[data-si="${Math.max(i, j)}"]`, () => mergeEquipped(i));
+}
+
+function vdTapOffer(idx) {
+  const o = state.offers[idx];
+  if (vdLeaving || !o || o.sold) return;
+  if (vdLayout === 4) { state.vdSel = { type: 'offer', idx }; state.vdDetail = true; render(); return; }
+  const f = vdFocus();
+  const isSel = f && f.type === 'offer' && f.idx === idx;
+  if (isSel && vdLayout !== 3 && getOfferStatus(o).canBuy) { vdBuy(idx); return; }
+  state.vdSel = { type: 'offer', idx };
+  render();
+}
+function vdBuy(idx) {
+  const o = state.offers[idx];
+  if (vdLeaving || !o || o.sold || !getOfferStatus(o).canBuy) return;
+  vdLeave(`[data-i="${idx}"], .vd-dsheet, .vd-dsheet-bg`, () => {
+    buyOffer(idx);
+    state.vdSel = null; state.vdDetail = false; render();
+  });
+}
+function vdSell(i) {
+  if (vdLeaving || state.player.weapons.length <= 1) return;
+  vdLeave(`[data-si="${i}"], .vd-dsheet, .vd-dsheet-bg`, () => {
+    sellWeapon(i);
+    state.vdSel = null; state.vdDetail = false; render();
+  });
+}
+function vdCloseDetail() {
+  if (vdLeaving) return;
+  vdLeave('.vd-dsheet, .vd-dsheet-bg', () => { state.vdDetail = false; state.vdSel = null; render(); });
+}
+function vdTapSlot(i) {
+  if (vdLeaving) return;
+  if (vdLayout === 4) { state.vdSel = { type: 'weapon', idx: i }; state.vdDetail = true; render(); return; }
+  const isSel = state.vdSel && state.vdSel.type === 'weapon' && state.vdSel.idx === i;
+  state.vdSel = isSel ? null : { type: 'weapon', idx: i };
+  render();
+}
+
+// LAYOUT 4 — «Список»: one offer per full-width row, buy in one tap, details in a bottom sheet
+function vdRowsHTML() {
+  return state.offers.map((o, idx) => {
+    if (o.sold) return `<div class="vd-card vd-row ghost" data-k="row:${vdKey(o)}:sold" data-a="fade"><div class="vd-card-face"></div><div class="vd-stamp">Забрано</div></div>`;
+    const st = getOfferStatus(o);
+    let buyTxt = 'Взять', buyCls = '';
+    if (st.slotsFull) { buyTxt = 'Нет места'; buyCls = 'off'; }
+    else if (st.canMerge) buyTxt = 'Сплавить';
+    else if (!st.canBuy) { buyTxt = 'Мало спор'; buyCls = 'off'; }
+    return `
+      <div class="vd-card vd-row t${o.tier} ${o.locked ? 'locked' : ''}" data-k="row:${vdKey(o)}" data-a="slide" data-st="rows" data-i="${idx}" onclick="vdTapOffer(${idx})">
+        <div class="vd-card-face"></div>
+        <div class="vd-row-art"><img src="${o.img}" alt="${o.name}"/></div>
+        <div class="vd-row-mid">
+          <div class="vd-row-head">
+            <div class="vd-row-name">${o.shortName}</div>
+            <button class="vd-pinbtn ${o.locked ? 'on' : ''}" data-k="pin:${vdKey(o)}:${o.locked ? 1 : 0}" data-a="pop" title="${o.locked ? 'Убрать из отложенных' : 'Отложить: останется после перетасовки'}" aria-label="${o.locked ? 'Отложено' : 'Отложить'}" onclick="event.stopPropagation();toggleLock(${idx})">${VD_PIN_ICON}</button>
+          </div>
+          <div class="vd-row-tags">
+            <span class="vd-card-type">${o.kind === 'weapon' ? 'оружие' : 'предмет'}</span>
+            <span class="vd-tierb">${TIER_NAMES[o.tier]}</span>
+          </div>
+          <div class="vd-row-eff">${vdRule(o)}</div>
+        </div>
+        <div class="vd-row-right">
+          <button class="vd-act main vd-buy ${buyCls}" ${st.canBuy ? '' : 'disabled'} onclick="event.stopPropagation();vdBuy(${idx})">
+            <span class="n">${o.price}</span><span class="l">${buyTxt}</span>
+          </button>        </div>
+      </div>`;
+  }).join('');
+}
+function vdDetailHTML() {
+  const m = vdFocusModel();
+  if (!m) return '';
+  const o = m.kind === 'offer' ? m.o : null;
+  const pair = o && o.kind === 'weapon' ? findMergePartnerForOffer(o) : -1;
+  return `
+    <div class="vd-dsheet-bg" data-k="dsbg" data-a="fade" onclick="vdCloseDetail()"></div>
+    <div class="vd-dsheet t${m.tier}" data-k="ds" data-a="sheet">
+      <button class="vd-dclose" onclick="vdCloseDetail()" aria-label="Закрыть">×</button>
+      <div class="vd-dhead" data-k="dh:${m.title}" data-a="pop">
+        <div class="vd-row-art big"><img src="${m.img}" alt=""/></div>
+        <div class="vd-row-mid">
+          <div class="vd-dname">${m.title}</div>
+          <div class="vd-row-tags">
+            <span class="vd-card-type">${m.typeTxt}</span>
+            <span class="vd-tierb">${TIER_NAMES[m.tier]}</span>
+            ${pair >= 0 ? `<span class="vd-row-pair">пара → ${TIER_NAMES[o.tier + 1]}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="vd-ddesc">${m.desc}</div>
+      ${m.deltas.length ? `<div class="vd-ddeltas">${vdDeltasHTML(m.deltas)}</div>` : ''}
+      <div class="vd-dactions">${m.actions}</div>
+    </div>`;
+}
+
+function vdSay() {
+  const f = vdFocus();
+  const p = state.player;
+  if (f && f.type === 'offer') {
+    const o = state.offers[f.idx];
+    if (!getOfferStatus(o).canBuy) return getOfferStatus(o).slotsFull ? 'Руки заняты. Продай что-нибудь.' : 'Без спор не отдам.';
+    return vdLayout >= 3 ? `${o.shortName}? Хороший выбор.` : 'Нравится? Тыкни ещё раз — <i>твоё</i>.';
+  }
+  if (f && f.type === 'weapon') return findEquippedPartner(f.idx) >= 0 ? 'Двойняшки! Сплавлю <i>даром</i>.' : 'Перекую или куплю. Решай.';
+  return p.weapons.some((_, i) => findEquippedPartner(i) >= 0) ? 'Живой? Тогда торгуем. Вижу у тебя <i>пару</i>.' : 'Живой? Тогда торгуем.';
+}
+
+// Shared "what is selected" content → used by the plate (l1/l2) and the showcase (l3)
+function vdFocusModel() {
+  const f = vdFocus();
+  const p = state.player;
+  if (f && f.type === 'offer') {
+    const o = state.offers[f.idx];
+    const st = getOfferStatus(o);
+    let main = `Взять <span class="n">${o.price}</span>`;
+    if (st.slotsFull) main = 'Нет места';
+    else if (st.canMerge) main = `Сплавить <span class="n">${o.price}</span>`;
+    else if (!st.canBuy) main = `Мало спор <span class="n">${o.price}</span>`;
+    return {
+      kind: 'offer', o, st, title: o.name, img: o.img, tier: o.tier, price: o.price, typeTxt: o.kind === 'weapon' ? 'оружие' : 'предмет',
+      desc: vdDesc(o), deltas: o.kind === 'weapon' ? vdWeaponDeltas(o) : getStatDeltas(o),
+      actions: `<button class="vd-act main" ${st.canBuy ? '' : 'disabled'} onclick="vdBuy(${f.idx})">${main}</button>
+                <button class="vd-act" onclick="toggleLock(${f.idx})">${o.locked ? 'Открепить' : 'Отложить'}</button>`,
+    };
+  }
+  if (f && f.type === 'weapon') {
+    const i = f.idx, sl = p.weapons[i], w = WEAPONS[sl.id];
+    const canM = findEquippedPartner(i) >= 0;
+    const upg = getDirectUpgradePrice(sl), sell = getSellPrice(sl);
+    const main = canM
+      ? `<button class="vd-act main" onclick="vdMerge(${i})">Сплавить</button>`
+      : (sl.level < 4 ? `<button class="vd-act main" ${state.spores < upg ? 'disabled' : ''} onclick="upgradeWeapon(${i})">Ковать <span class="n">${upg}</span></button>` : '');
+    return {
+      kind: 'weapon', title: `${w.name} · ${TIER_NAMES[sl.level]}`, img: w.img, tier: sl.level, price: null, typeTxt: 'твоё оружие',
+      desc: canM ? 'Перетащи одну на другую или жми «Сплавить» — бесплатно.' : w.desc, deltas: [],
+      actions: `${main}<button class="vd-act" ${p.weapons.length <= 1 ? 'disabled' : ''} onclick="vdSell(${i})">Продать +${sell}</button>`,
+    };
+  }
+  return null;
+}
+function vdDeltasHTML(d) { return d.map(x => `<span>${x.label}: <b class="${x.up ? '' : 'vd-neg'}">${x.text}</b></span>`).join(''); }
+
+function vdPlateHTML() {
+  const m = vdFocusModel();
+  if (!m) return `<div class="vd-plate" data-k="plate:none" data-a="fade"><div class="vd-hint">Тапни карту — рассмотреть, второй тап — купить.<br>Тапни пушку внизу — ковка и продажа.</div></div>`;
+  return `
+    <div class="vd-plate">
+      <div class="vd-plate-main" data-k="plate:${m.title}" data-a="fade">
+        <div class="vd-plate-title">${m.title}</div>
+        <div class="vd-plate-txt">${m.desc}</div>
+        ${m.deltas.length ? `<div class="vd-plate-deltas">${vdDeltasHTML(m.deltas)}</div>` : ''}
+      </div>
+      <div class="vd-plate-actions">${m.actions}</div>
+    </div>`;
+}
+function vdShowHTML() {
+  const m = vdFocusModel();
+  if (!m) return `<div class="vd-show"><div class="vd-card-face" style="background:transparent;border-style:dashed;border-color:rgba(248,241,221,.35);box-shadow:none"></div><div class="vd-stamp">Лоток пуст</div></div>`;
+  return `
+    <div class="vd-show t${m.tier}">
+      <div class="vd-card-face"></div>
+      ${m.price !== null ? `<div class="vd-cost ${m.st.canBuy || m.st.slotsFull ? '' : 'poor'}">${m.price}</div>` : ''}
+      <div class="vd-show-in" data-k="show:${m.title}" data-a="fade">
+        <div class="vd-show-name">${m.title}</div>
+        <span class="vd-card-type">${m.typeTxt}</span>
+        <div class="vd-show-art"><img src="${m.img}" alt=""/></div>
+        <div class="vd-show-txt">${m.desc}</div>
+        ${m.deltas.length ? `<div class="vd-show-deltas">${vdDeltasHTML(m.deltas)}</div>` : ''}
+      </div>
+      ${vdNotches(m.tier)}
+    </div>
+    <div class="vd-show-actions">${m.actions}</div>`;
+}
+
+function vdStatsSheet() {
+  const p = state.player;
+  const rows = [
+    ['Макс. ХП', Math.round(p.max_hp)], ['Броня', p.armor], ['Урон', `${Math.round(p.dmg_mult * 100)}%`],
+    ['Темп атаки', `${Math.round(p.atk_spd_mult * 100)}%`], ['Шанс крита', `${Math.round(p.crit_chance * 100)}%`],
+    ['Скорость', `${Math.round(p.speed_mult * 100)}%`], ['Доп. отскоки', `+${p.bonus_bounces}`],
+  ];
+  const owned = Object.keys(p.owned_items).map(id => ITEMS.find(x => x.id === id)).filter(Boolean);
+  if (!owned.some(it => it.id === vdSheetItem)) vdSheetItem = null;
+  const items = owned.map(it => `
+    <div class="it ${it.id === vdSheetItem ? 'on' : ''}" onclick="vdSheetItem='${it.id}';render();">
+      <img src="${it.img}" alt="${it.name}" title="${it.name}"/>
+      ${p.owned_items[it.id] > 1 ? `<span class="cnt">×${p.owned_items[it.id]}</span>` : ''}
+    </div>`).join('');
+  const sel = owned.find(it => it.id === vdSheetItem);
+  const desc = sel
+    ? `<b>${sel.name}</b><div>${sel.pros}${sel.cons ? ` <span class="vd-neg">— ${sel.cons}</span>` : ''}</div>`
+    : (owned.length ? `<div class="hint">Тапни предмет, чтобы прочитать, что он даёт.</div>` : `<div class="hint">Предметов пока нет.</div>`);
+  return `
+    <div class="vd-sheet-bg" data-k="stbg" data-a="fade" onclick="vdCloseStats()">
+      <div class="vd-sheet" data-k="st" data-a="pop" onclick="event.stopPropagation();">
+        <h4>Рикошетчик</h4>
+        ${rows.map(([k, v]) => `<div class="vd-sheet-row"><span>${k}</span><span>${v}</span></div>`).join('')}
+        <div class="vd-sheet-items">${items}</div>
+        <div class="vd-sheet-desc" data-k="sd:${vdSheetItem}" data-a="fade">${desc}</div>
+      </div>
+    </div>`;
+}
+
+function renderVariantDHTML() {
+  const p = state.player;
+  const f = vdFocus();
+
+  const shopPairs = new Set();
+  state.offers.forEach(o => { if (!o.sold && o.kind === 'weapon') { const m = findMergePartnerForOffer(o); if (m >= 0) shopPairs.add(m); } });
+
+  const cards = state.offers.map((o, idx) => {
+    const pos = VD_HAND[idx];
+    const style = vdLayout === 1 ? `left:${pos.x}px;--y:${pos.y}px;--r:${pos.r}deg;` : '';
+    if (o.sold) return `<div class="vd-card ghost" style="${style}" data-k="card:${vdKey(o)}:sold" data-a="fade"><div class="vd-card-face"></div><div class="vd-stamp">Забрано</div></div>`;
+    const st = getOfferStatus(o);
+    const lifted = f && f.type === 'offer' && f.idx === idx;
+    return `
+      <div class="vd-card t${o.tier} ${lifted ? 'lifted' : ''} ${o.locked ? 'locked' : ''}" style="${style}" data-k="card:${vdKey(o)}" data-a="pop" data-st="cards" data-i="${idx}" onclick="vdTapOffer(${idx})">
+        <div class="vd-card-face"></div>
+        ${o.locked ? VD_PIN : ''}
+        ${st.hasPair ? `<div class="vd-pair">пара</div>` : ''}
+        <div class="vd-cost ${st.canBuy || st.slotsFull ? '' : 'poor'}">${o.price}</div>
+        <div class="vd-card-in">
+          <div class="vd-card-name">${o.shortName}</div>
+          <div class="vd-card-art"><img src="${o.img}" alt="${o.name}"/></div>
+          <span class="vd-card-type">${o.kind === 'weapon' ? 'оружие' : 'предмет'}</span>
+          <div class="vd-card-rule">${vdRule(o)}</div>
+        </div>
+        ${vdNotches(o.tier)}
+      </div>`;
+  }).join('');
+
+  // arsenal (pairs are marked with the «пара» badge only)
+  const slots = Array.from({ length: p.max_weapons }).map((_, i) => {
+    if (i >= p.weapons.length) return `<div class="vd-slot empty" data-k="empty:${i}" data-a="fade">пусто</div>`;
+    const sl = p.weapons[i], w = WEAPONS[sl.id];
+    const isSel = state.vdSel && state.vdSel.type === 'weapon' && state.vdSel.idx === i;
+    return `
+      <div class="vd-slot t${sl.level} ${isSel ? 'sel' : ''}" data-k="slot:${vdKey(sl)}:${sl.level}" data-a="pop" data-st="slots" data-si="${i}" draggable="true"
+           ondragstart="dragSlotIdx=${i}" ondragover="event.preventDefault();this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="event.preventDefault();this.classList.remove('drag-over');handleSlotDrop(${i})"
+           onclick="vdTapSlot(${i})">
+        <img src="${w.img}" alt="${w.name}"/>
+        ${shopPairs.has(i) ? `<div class="vd-pair">пара</div>` : ''}
+        ${vdNotches(sl.level)}
+      </div>`;
+  }).join('');
+
+  const keeperSize = { 1: 230, 2: 190, 3: 124, 4: 124 }[vdLayout];
+
+  return `
+    <div class="vd-root l${vdLayout} f${vdFont}">
+      <div class="vd-bg">
+        <div class="vd-bg-light"></div>
+        <div class="vd-bg-tex"></div>
+        <img class="vd-bg-sil a" src="./assets/sprites/prop_mushrooms.png" alt=""/>
+        <img class="vd-bg-sil b" src="./assets/sprites/prop_mushrooms.png" alt=""/>
+        <div class="vd-bg-floor"></div>
+        <div class="vd-mote" style="left:14%;top:14%;animation-delay:${vdPhase(6)}"></div>
+        <div class="vd-mote" style="left:84%;top:24%;animation-delay:${vdPhase(6, 1.6)}"></div>
+        <div class="vd-mote" style="left:70%;top:9%;animation-delay:${vdPhase(6, 3.1)}"></div>
+      </div>
+
+      <div class="vd-top">
+        <div class="vd-spores ${state.jarBounce ? 'jar-bounce' : ''}"><b data-k="sp:${state.spores}" data-a="bump">${state.spores}</b><small>спор</small></div>
+        <div class="vd-title"><div class="t">Лавка</div><div class="s">волна ${state.waveCompleted} позади</div></div>
+        <div class="vd-tag" onclick="state.dossierOpen=true;render();">Статы</div>
+      </div>
+
+      <img class="vd-keeper" style="width:${keeperSize}px;height:${keeperSize}px;animation-delay:${vdPhase(3.4)}" src="./assets/sprites/enemy_shooter_alt.png" alt="Грибница"/>
+      <div class="vd-say" data-k="say:${vdSay()}" data-a="say">${vdSay()}</div>
+
+      ${vdLayout === 3 ? vdShowHTML() : ''}
+      ${vdLayout === 4 ? `<div class="vd-rows">${vdRowsHTML()}</div>` : `<div class="vd-cards">${cards}</div>`}
+      ${vdLayout === 3 || vdLayout === 4 ? '' : vdPlateHTML()}
+
+      <div class="vd-belt">
+        <div class="vd-belt-lbl">Арсенал ${p.weapons.length}/${p.max_weapons}</div>
+        <div class="vd-slots">${slots}</div>
+      </div>
+
+      <div class="vd-bottom">
+        <button class="vd-reroll" ${state.spores < state.rerollCost ? 'disabled' : ''} onclick="vdReroll()">Перетасовать<small>${state.rerollCost} спор</small></button>
+        <button class="vd-next" onclick="showToast('Вниз!');render();">Вниз<small>волна ${state.nextWave}</small></button>
+      </div>
+
+      ${vdLayout === 4 && state.vdDetail ? vdDetailHTML() : ''}
+      ${state.dossierOpen ? vdStatsSheet() : ''}
+      ${state.toast ? `<div class="vd-toast ${state.toast.length > 12 ? 'sm' : ''}" data-k="toast:${state.toast}" data-a="toast">${state.toast}</div>` : ''}
+    </div>`;
+}
+
+function vdSetLayout(n) { vdLayout = n; state.vdSel = null; render(); }
+function vdSetFont(n) { vdFont = n; render(); }
+
 // Slide-out Dossier Drawer
 function renderDossierHTML() {
   const p = state.player;
@@ -3201,6 +4086,54 @@ function renderNotesHTML() {
       </div>
     `;
   }
+  if (uiMode === 'vd') {
+    const lBtns = Object.entries(VD_LAYOUTS).map(([k, n]) => `<button class="${+k === vdLayout ? 'on' : ''}" onclick="vdSetLayout(${k})">${k} · ${n}</button>`).join('');
+    const fBtns = Object.entries(VD_FONTS).map(([k, n]) => `<button class="${+k === vdFont ? 'on' : ''}" onclick="vdSetFont(${k})">${n}</button>`).join('');
+    const about = {
+      1: '<strong>Веер.</strong> Продавец — герой экрана, карты веером как в руке. Описание выбранной карты — в табличке под веером. Атмосферно, но карты мелкие.',
+      2: '<strong>Прилавок.</strong> Продавец с репликой сверху, 4 широкие карты сеткой 2×2. Название, арт и эффект читаются сразу, без тапа. Самый «магазинный» и понятный вариант.',
+      4: '<strong>Список.</strong> Каждый товар — строка во всю ширину: арт, название, тип и тир, эффект и кнопка «Взять» с ценой. Покупка в один тап, полное описание — в шторке по тапу на строку. Ничего не наслаивается, текст помещается целиком.',
+      3: '<strong>Витрина.</strong> Одна карта в фокусе крупно, остальные — миниатюры снизу. Огромный арт и полный текст, покупка одной кнопкой. Хорошо для дорогих решений, но сравнивать товары сложнее.',
+    }[vdLayout];
+    return `
+      <div class="notes-panel">
+        <h3>Вариант Г: «Одна линия, один свет»</h3>
+        <div class="vd-ctrl-lbl">Компоновка</div>
+        <div class="vd-ctrl">${lBtns}</div>
+        <div class="vd-ctrl-lbl">Шрифты (заголовки + текст)</div>
+        <div class="vd-ctrl">${fBtns}</div>
+        <ul>
+          <li>${about}</li>
+          <li><strong>Одна тема.</strong> Глубокая бирюзовая штольня, кремовая бумага, чёрная тушь. Два акцента: <span style="color:#ffcf3a">золото</span> — валюта и цены, <span style="color:#a8e05f">лайм</span> — действие («Взять», «Вниз»). Спрайты в своих цветах.</li>
+          <li><strong>Тихий фон.</strong> Ровный цвет, гравюра стены на 9% прозрачности, мягкий свет за продавцом и тёмные силуэты грибов по краям. Контент на переднем плане.</li>
+          <li><strong>Шрифты.</strong> Amatic SC — тот рукописный, что был, но утолщён обводкой и крупнее. Shantell Sans — рукописный, но сделан для чтения. Все с кириллицей, из Google Fonts.</li>
+          <li><strong>Шероховатые рамки.</strong> Контур рисуется отдельным слоем с «дрожью» туши, текст внутри остаётся чётким.</li>
+          <li><strong>Статы.</strong> Тапни предмет в окне статов — внизу появится его описание.</li>
+          <li><strong>Тир</strong> — плашка с цифрой и рамка карточки, <strong>минусы</strong> — красным, <strong>пары</strong> — золотая плашка «пара».</li>
+          <li><strong>Анимации.</strong> Ничего не появляется рывком: строки въезжают лесенкой, шторка выезжает снизу и уезжает обратно, купленная строка уходит влево, тосты всплывают и тают, счётчик спор подпрыгивает. При «уменьшить движение» в системе всё отключается.</li>
+          <li><strong>«Отложить»</strong> — круглая булавка 38px сразу за названием, далеко от «Взять»; зона нажатия с запасом. Отложенная — только золотая булавка, без лишних плашек и обводок. «Взять» занимает всю правую колонку.</li>
+        </ul>
+        <div class="notes-hint">Пощёлкай компоновки и шрифты — состояние магазина сохраняется, можно сравнивать на одном сценарии.</div>
+      </div>
+    `;
+  }
+  if (uiMode === 'vc') {
+    return `
+      <div class="notes-panel">
+        <h3>Вариант В: тушь-комикс (по Shroom &amp; Gloom)</h3>
+        <ul>
+          <li><strong>Бумага вместо панелей:</strong> карты — светлая бумага с тушевым контуром, а не тёмные «стеклянные» прямоугольники.</li>
+          <li><strong>Контур рисует рука:</strong> все рамки дрожат (SVG-шум), тени жёсткие, без размытия, как у печатного комикса.</li>
+          <li><strong>Цвет только у мира:</strong> коридор — дуотон бирюза/синий из нашей же текстуры <code>wall_fungal.jpg</code>; на бумаге — чёрная тушь, а неон оставлен только под важное (споры, тир, пары).</li>
+          <li><strong>HUD из клякс-наклеек:</strong> счётчик спор — кольцо, кнопки — кляксы с белой обводкой, как плашка REST в референсе.</li>
+          <li><strong>Рука карт:</strong> 4 предложения веером. Первый тап поднимает карту, второй тап покупает.</li>
+          <li><strong>Пузырь вместо инспектора:</strong> всё объясняет продавец (Грибница) в одной и той же зоне, поэтому вёрстка не прыгает.</li>
+          <li><strong>Пары в арсенале</strong> связаны пунктирной дугой; покупка — звукоподражание «БАМ».</li>
+        </ul>
+        <div class="notes-hint">Кнопка <strong>«Арт: тушь / тушь+цвет»</strong> сверху переключает подачу картинок на картах: ч/б тушь (как в S&amp;G) или приглушённый цвет нашего арта.</div>
+      </div>
+    `;
+  }
   return `
     <div class="notes-panel">
       <h3>Вариант Б: «Алтарь + Живой Инспектор»</h3>
@@ -3220,7 +4153,14 @@ function renderNotesHTML() {
 // =========================================================================
 function render() {
   const stage = document.getElementById('stage');
-  const activeNew = uiMode === 'old' ? 'va' : uiMode;
+  const activeNew = uiMode === 'old' ? 'vc' : uiMode;
+  const BODY = { old: renderOldHTML, va: renderVariantAHTML, vb: renderVariantBHTML, vc: renderVariantCHTML, vd: renderVariantDHTML };
+  const NAMES = {
+    va: 'Вариант А — Грибной Прилавок',
+    vb: 'Вариант Б — Алтарь + Инспектор',
+    vc: 'Вариант В — Тушь-комикс (Shroom & Gloom)',
+    vd: 'Вариант Г — Одна линия, один свет',
+  };
 
   if (compareMode) {
     stage.innerHTML = `
@@ -3229,17 +4169,15 @@ function render() {
         <div class="phone-scaler"><div class="phone-bezel">${renderOldHTML()}</div></div>
       </div>
       <div class="phone-column">
-        <div class="phone-label"><span class="tag-new">● СТАЛО</span> ${activeNew === 'va' ? 'Вариант А — Грибной Прилавок' : 'Вариант Б — Алтарь + Инспектор'}</div>
-        <div class="phone-scaler"><div class="phone-bezel">${activeNew === 'va' ? renderVariantAHTML() : renderVariantBHTML()}</div></div>
+        <div class="phone-label"><span class="tag-new">● СТАЛО</span> ${NAMES[activeNew]}</div>
+        <div class="phone-scaler"><div class="phone-bezel">${BODY[activeNew]()}</div></div>
       </div>
     `;
   } else {
     const labelHtml = uiMode === 'old'
       ? `<span class="tag-old">● БЫЛО</span> Текущий экран магазина (game_hud.gd)`
-      : (uiMode === 'va'
-          ? `<span class="tag-new">● СТАЛО</span> Вариант А — Грибной Прилавок (Дерево + Поповер)`
-          : `<span class="tag-new">● СТАЛО</span> Вариант Б — Каменный Алтарь + Живой Инспектор`);
-    const bodyHtml = uiMode === 'old' ? renderOldHTML() : (uiMode === 'va' ? renderVariantAHTML() : renderVariantBHTML());
+      : `<span class="tag-new">● СТАЛО</span> ${NAMES[uiMode]}`;
+    const bodyHtml = BODY[uiMode]();
     stage.innerHTML = `
       <div class="phone-column">
         <div class="phone-label">${labelHtml}</div>
@@ -3257,6 +4195,7 @@ function render() {
   });
   document.getElementById('btnCompare').classList.toggle('active', compareMode);
 
+  vdAfterRender();
   fitPhones();
 }
 
@@ -3285,7 +4224,13 @@ document.querySelectorAll('#modeTabs .wb-tab').forEach(btn => {
 
 document.getElementById('btnCompare').addEventListener('click', () => {
   compareMode = !compareMode;
-  if (compareMode && uiMode === 'old') uiMode = 'va';
+  if (compareMode && uiMode === 'old') uiMode = 'vc';
+  render();
+});
+
+document.getElementById('btnArt').addEventListener('click', () => {
+  artMode = artMode === 'ink' ? 'spot' : 'ink';
+  document.getElementById('btnArt').textContent = artMode === 'ink' ? 'Арт: тушь' : 'Арт: тушь+цвет';
   render();
 });
 
